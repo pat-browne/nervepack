@@ -96,7 +96,7 @@ itself. This section owns the rule for every coordinator, including
 - Form your own theory first, before a diagnosis worker reports.
 - Send a wrong finding back to its worker with the evidence. Log each correction.
 
-Full rules: references/worker-verification.md
+Full rules: references/worker-verification.md and references/worker-models.md
 
 ## Close-out: capture, then archive
 
