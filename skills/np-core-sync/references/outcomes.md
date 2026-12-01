@@ -94,25 +94,29 @@ say why: `refused: ... behind origin/main and has uncommitted changes`, then
 committing it, and one dirty file blocks every later rebase.
 
 Ask once, then merge rather than rebase. Commit the dirty ledger first, then
-`git merge origin/main` and resolve each file by kind.
+`git merge origin/main` and resolve each file by kind. A conflict in any
+other file is a real edit collision: run `git merge --abort` and surface it.
 
 1. `dashboard/data/metrics.jsonl`: union the lines of both sides, drop exact
    duplicates, sort by `ts`. Some lines are invalid JSON from redaction
-   damage, so pull `ts` with a regex, not `json.loads`.
+   damage, so pull `ts` with a regex, not `json.loads`. Keep those lines
+   unchanged rather than dropping them.
 
 2. `memory/resources/<YYYY-MM>.jsonl`: merge by `id`. Keep the earliest
-   `first_seen`, the latest `last_seen`, the higher `seen`, and the newer
-   record's `purpose`.
+   `first_seen`, the latest `last_seen`, the higher `seen` count (an int
+   in `np_resources._valid_record`), and the newer record's `purpose`.
 
-3. `memory/resources/INDEX.md`: render it with `np_resources.render_index`.
-   Set `PYTHONPATH` to `engine/nervepack_engine:engine`.
+3. `memory/resources/INDEX.md`: render it from the merged month files with
+   `np_resources.render_index(records)`, run under
+   `PYTHONPATH=<engine>/engine/nervepack_engine:<engine>/engine python3 -c`.
 
 4. `dashboard/data/metrics.js`: rebuild with
    `python3 dashboard/build.py dashboard/data/metrics.jsonl dashboard/data/metrics.js`.
 
-5. `INDEX.md` and skill files: take upstream. A local `skill(maintain)`
-   split that upstream already made is a duplicate, so delete its orphan
-   reference files.
+5. `INDEX.md` and skill files: `git checkout --theirs <path>`. A local
+   `skill(maintain)` split that upstream already made is a duplicate. Delete
+   each local reference file that upstream's `SKILL.md` no longer links.
 
-Push once no conflict marker is left. Observed 2026-12-01: 79 cron commits
+Push once `git diff --name-only --diff-filter=U` is empty. Then read the next
+cron log line and confirm it has no `NOT PUBLISHED`. Observed 2026-12-01: 79 cron commits
 against 186 upstream, all resolved this way.
