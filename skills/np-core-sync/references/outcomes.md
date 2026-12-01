@@ -85,3 +85,34 @@ through a concurrent agent or session while this one was away. A plan doc
 written even a day earlier can be stale in a way `git log` alone will not
 flag. Confirm against `gh issue view <n>` before reporting a wave as still
 open or resuming "next" work on it.
+
+**Content overlay diverged by cron data.** When every local-only commit is
+`evaluator(metrics)` or `skill(maintain)`, and the overlay has unstaged
+changes under `memory/resources/`, the crons could not publish. The cron logs
+say why: `refused: ... behind origin/main and has uncommitted changes`, then
+`push rejected (fetch first)`. The resources drain rewrites the ledger without
+committing it, and one dirty file blocks every later rebase.
+
+Ask once, then merge rather than rebase. Commit the dirty ledger first, then
+`git merge origin/main` and resolve each file by kind.
+
+1. `dashboard/data/metrics.jsonl`: union the lines of both sides, drop exact
+   duplicates, sort by `ts`. Some lines are invalid JSON from redaction
+   damage, so pull `ts` with a regex, not `json.loads`.
+
+2. `memory/resources/<YYYY-MM>.jsonl`: merge by `id`. Keep the earliest
+   `first_seen`, the latest `last_seen`, the higher `seen`, and the newer
+   record's `purpose`.
+
+3. `memory/resources/INDEX.md`: render it with `np_resources.render_index`.
+   Set `PYTHONPATH` to `engine/nervepack_engine:engine`.
+
+4. `dashboard/data/metrics.js`: rebuild with
+   `python3 dashboard/build.py dashboard/data/metrics.jsonl dashboard/data/metrics.js`.
+
+5. `INDEX.md` and skill files: take upstream. A local `skill(maintain)`
+   split that upstream already made is a duplicate, so delete its orphan
+   reference files.
+
+Push once no conflict marker is left. Observed 2026-12-01: 79 cron commits
+against 186 upstream, all resolved this way.
