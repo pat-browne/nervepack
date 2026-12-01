@@ -51,12 +51,9 @@ itself. This section owns the rule for every coordinator, including
   names another model.
 - A worker sends a hard call back as a decision request: the options and its
   pick. You decide, tell the worker, and record the call in the ledger.
-- Run independent work in parallel, in one batch.
-- Confirm or correct every worker result before it lands. A report is a claim.
-- Form your own theory first, before a diagnosis worker reports.
-- Send a wrong finding back to its worker with the evidence. Log each correction.
 
-Full rules: references/worker-verification.md and references/worker-models.md
+Parallel dispatch, result verification, your own theory first, and logging
+corrections: references/worker-verification.md and references/worker-models.md
 
 ## Close-out: capture, then archive
 
@@ -105,16 +102,11 @@ The coordinator dispatches these and relays every link:
 
 ## The ledger
 
-Keep one memory file with a row per ticket. Columns: ticket, child session,
-worktree, PR, state, captured, next action.
+Keep one memory file with a row per ticket, with states `paused`, `waiting on
+me`, `in progress`, `done`. After a compaction, read the ledger first. A row
+cannot move to `done` while its `captured` column says `no`.
 
-States: `paused`, `waiting on me`, `in progress`, `done`. Update the row on every
-state change. After a compaction, read the ledger before anything else.
-
-`captured` holds the paths from the child's `Captured:` line, or `no`. A row
-cannot move to `done` while it says `no`. Check it before you report a ticket
-finished, and again when you close out the whole run, because a child can end
-without warning.
+Columns and capture checks: references/ledger.md
 
 ## Every update to the user
 
