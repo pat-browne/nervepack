@@ -124,14 +124,19 @@ memories" section — frontmatter with `name:`, `description:`,
 
 ### 2d. Fan the capture out to every agent and session (always)
 Not optional, and not only for orchestrators. Run it before you push anything.
-List every agent or session this session spawned, finished ones included: validators, critics, reviewers, one-shot subagents.
+List every agent or session this session spawned: running, finished and errored ones. Skip crons and unrelated sessions.
 Send each one message: the session tool `send_message` for a desktop session, or the
 standalone `SendMessage` tool, which messages a spawned agent or teammate by id.
 Request text: "Run
 /np-core-capture-learning now. Preflight first. Write and commit locally, never push. The orchestrator pushes. Reply with one
-`Captured:` line." Wait for each reply, then push their commits with yours.
-A session that errors or does not reply by your next turn is listed as `no capture` with its id. Do not retry.
-Agents lost to a context compaction count as `unreachable`.
+`Captured:` line."
+
+Wait for replies until the user's next message, never longer.
+Review each agent's commit diff before pushing it. Drop a commit that repeats a learning already on main.
+Push a clean commit with yours. A commit that conflicts or touches files outside its capture stays unpushed.
+Agents lost when the conversation was summarized (context compaction) cannot receive messages.
+
+Each agent gets one result: `captured <sha>`, `dropped (duplicate)`, `blocked (conflict)`, `no capture` (no reply or error) or `unreachable` (lost to compaction). Do not retry.
 
 ### Skipping
 A skip must name, for each learning, the KB location where it already lives
@@ -142,7 +147,7 @@ not a location. No named location means capture it.
 One sentence: where it went and why. Include the file path so the user
 can verify.
 
-End with a `Fan-out:` line naming each agent and its result, or `Fan-out: none spawned`. A report with no `Fan-out:` line is incomplete.
+End with a `Fan-out:` line naming each agent id and its result from 2d, or `Fan-out: none spawned`. Without that line the capture is not done: run 2d before you report.
 
 ## Why this skill exists
 
