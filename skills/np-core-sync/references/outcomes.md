@@ -113,10 +113,15 @@ tell the user which file collided, and stop.
 
    ```bash
    PYTHONPATH="$E/engine/nervepack_engine:$E/engine" python3 -c '
-   import glob, json, np_resources
-   recs = [json.loads(l) for f in sorted(glob.glob("memory/resources/2*.jsonl"))
-           for l in open(f) if l.strip()]
-   open("memory/resources/INDEX.md", "w").write(np_resources.render_index(recs))'
+   import glob, json, pathlib, np_resources
+   recs = []
+   for f in sorted(glob.glob("memory/resources/2*.jsonl")):
+       for l in pathlib.Path(f).read_text().splitlines():
+           try:
+               recs.append(json.loads(l))
+           except ValueError:
+               pass  # the engine loader skips bad rows too
+   pathlib.Path("memory/resources/INDEX.md").write_text(np_resources.render_index(recs))'
    ```
 
 4. `dashboard/data/metrics.js`: rebuild it.
@@ -129,6 +134,7 @@ tell the user which file collided, and stop.
    `skill(maintain)` split that upstream already made is a duplicate. Delete
    each local reference file that upstream's `SKILL.md` no longer links.
 
-Push once `git diff --name-only --diff-filter=U` is empty. Then read the next
-cron log line and confirm it has no `NOT PUBLISHED`. Observed 2026-12-01: 79
+Push once `git diff --name-only --diff-filter=U` is empty. After the next
+daily cron run, check the last lines of `~/.cache/nervepack/aggregate-metrics.log`
+and `skill-maintain.log` in the same folder. Neither may say `NOT PUBLISHED`. Observed 2026-12-01: 79
 cron commits against 186 upstream, all resolved this way.
