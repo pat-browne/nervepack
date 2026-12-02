@@ -132,8 +132,10 @@ Request text: "Run
 `Captured:` line."
 
 Wait for replies until the user's next message, never longer.
-Review each agent's commit diff before pushing it. Drop a commit that repeats a learning already on main.
-Push a clean commit with yours. A commit that conflicts or touches files outside its capture stays unpushed.
+Review each agent's commit diff before pushing it. A clean commit touches only the files its `Captured:` line names.
+It adds a learning not already on main, and it rebases without conflict.
+Push every clean agent commit together with yours, in one push.
+Drop a duplicate. Leave a conflicting or out-of-scope commit unpushed.
 Agents lost when the conversation was summarized (context compaction) cannot receive messages.
 
 Each agent gets one result: `captured <sha>`, `dropped (duplicate)`, `blocked (conflict)`, `no capture` (no reply or error) or `unreachable` (lost to compaction). Do not retry.
@@ -147,7 +149,7 @@ not a location. No named location means capture it.
 One sentence: where it went and why. Include the file path so the user
 can verify.
 
-End with a `Fan-out:` line naming each agent id and its result from 2d, or `Fan-out: none spawned`. Without that line the capture is not done: run 2d before you report.
+End with a `Fan-out:` line naming each agent id and its result from 2d, or `Fan-out: none spawned`. Every spawned agent must appear on it. `unreachable` and `no capture` mean that agent's learnings were not saved. Without that line the capture is not done: run 2d before you report.
 
 ## Why this skill exists
 
