@@ -122,14 +122,23 @@ memories" section — frontmatter with `name:`, `description:`,
 | In-flight project state, deadline, motivation | `project` |
 | Pointer to an external system (Linear, Slack, doc URL) | `reference` |
 
-### 2d. Orchestrating? Fan the capture out
-Runs after 2a to 2c. If this session drives managed sessions or agents, send each
-one message: the session tool `send_message` for a desktop session, or the
+### 2d. Fan the capture out to every agent and session (always)
+Not optional, and not only for orchestrators. Run it before you push anything.
+List every agent or session this session spawned: running, finished and errored ones. Skip crons and unrelated sessions.
+Send each one message: the session tool `send_message` for a desktop session, or the
 standalone `SendMessage` tool, which messages a spawned agent or teammate by id.
 Request text: "Run
 /np-core-capture-learning now. Preflight first. Write and commit locally, never push. The orchestrator pushes. Reply with one
-`Captured:` line." Wait for each reply. A session that errors or does not reply
-by your next turn is listed in step 3 as `no capture` with its id. Do not retry.
+`Captured:` line."
+
+Wait for replies until the user's next message, never longer.
+Review each agent's commit diff before pushing it. A clean commit touches only the files its `Captured:` line names.
+It adds a learning not already on main, and it rebases without conflict.
+Push every clean agent commit together with yours, in one push.
+Drop a duplicate. Leave a conflicting or out-of-scope commit unpushed.
+Agents lost when the conversation was summarized (context compaction) cannot receive messages.
+
+Each agent gets one result: `captured <sha>`, `dropped (duplicate)`, `blocked (conflict)`, `no capture` (no reply or error) or `unreachable` (lost to compaction). Do not retry.
 
 ### Skipping
 A skip must name, for each learning, the KB location where it already lives
@@ -139,6 +148,8 @@ not a location. No named location means capture it.
 ### 3. Report
 One sentence: where it went and why. Include the file path so the user
 can verify.
+
+End with a `Fan-out:` line naming each agent id and its result from 2d, or `Fan-out: none spawned`. Every spawned agent must appear on it. `unreachable` and `no capture` mean that agent's learnings were not saved. Without that line the capture is not done: run 2d before you report.
 
 ## Why this skill exists
 
