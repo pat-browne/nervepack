@@ -85,3 +85,56 @@ through a concurrent agent or session while this one was away. A plan doc
 written even a day earlier can be stale in a way `git log` alone will not
 flag. Confirm against `gh issue view <n>` before reporting a wave as still
 open or resuming "next" work on it.
+
+**Content overlay diverged by cron data.** When every local-only commit is
+`evaluator(metrics)` or `skill(maintain)`, and the overlay has unstaged
+changes under `memory/resources/`, the crons could not publish. The cron logs
+say why: `refused: ... behind origin/main and has uncommitted changes`, then
+`push rejected (fetch first)`. The resources drain rewrites the ledger without
+committing it, and one dirty file blocks every later rebase.
+
+Show the user both sides and ask whether to merge. On a yes, merge rather
+than rebase. Run every step from the overlay root, with
+`E="${NP_DIR:-$HOME/Code/nervepack}"` as the engine path. Commit the dirty
+ledger first, then `git merge origin/main` and resolve each file by kind. A
+conflict in any other file is a real edit collision. Run `git merge --abort`,
+tell the user which file collided, and stop.
+
+1. `dashboard/data/metrics.jsonl`: union the lines of both sides, drop exact
+   duplicates, sort by `ts`. Some lines are invalid JSON from redaction
+   damage, so pull `ts` with the regex `"ts":"([^"]*)"`. Keep those lines
+   unchanged rather than dropping them.
+
+2. `memory/resources/<YYYY-MM>.jsonl`: merge by `id`. Keep the earliest
+   `first_seen`, the latest `last_seen`, the higher `seen` count (an int
+   in `np_resources._valid_record`), and the newer record's `purpose`.
+
+3. `memory/resources/INDEX.md`: render it from the merged month files.
+
+   ```bash
+   PYTHONPATH="$E/engine/nervepack_engine:$E/engine" python3 -c '
+   import glob, json, pathlib, np_resources
+   recs = []
+   for f in sorted(glob.glob("memory/resources/2*.jsonl")):
+       for l in pathlib.Path(f).read_text().splitlines():
+           try:
+               recs.append(json.loads(l))
+           except ValueError:
+               pass  # the engine loader skips bad rows too
+   pathlib.Path("memory/resources/INDEX.md").write_text(np_resources.render_index(recs))'
+   ```
+
+4. `dashboard/data/metrics.js`: rebuild it.
+
+   ```bash
+   python3 "$E/dashboard/build.py" dashboard/data/metrics.jsonl dashboard/data/metrics.js
+   ```
+
+5. `INDEX.md` and skill files: `git checkout --theirs <path>`. A local
+   `skill(maintain)` split that upstream already made is a duplicate. Delete
+   each local reference file that upstream's `SKILL.md` no longer links.
+
+Push once `git diff --name-only --diff-filter=U` is empty. After the next
+daily cron run, check the last lines of `~/.cache/nervepack/aggregate-metrics.log`
+and `skill-maintain.log` in the same folder. Neither may say `NOT PUBLISHED`. Observed 2026-12-01: 79
+cron commits against 186 upstream, all resolved this way.
