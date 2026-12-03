@@ -26,6 +26,7 @@ import tempfile
 import np_architecture_freshness
 import np_content
 import np_git_publish
+import np_sync_resolve
 import np_graduation_detect
 import np_llm_agent
 import np_skill_budget
@@ -233,6 +234,7 @@ def _split_one(skill, roots, base_prompt, split_kb):
             _git(repo_root, "add", "skills/%s" % skill)
             rc = _git(repo_root, "commit", "-q", "-m",
                       "skill(maintain): split %s into body+references (auto)" % skill,
+                      *np_sync_resolve.trailer_args("cron:skill-maintain"),
                       "--", "skills/%s" % skill)
             if rc == 0:
                 _log("split OK: %s (%s)" % (skill, repo_root))
@@ -286,6 +288,13 @@ def maintain():
     if not np_toggle.enabled("skills.split"):
         _log("skills.split disabled; detected: %s" % " ".join(cands))
         return "detected %d, skills.split disabled" % len(cands)
+
+    # One machine splits. Two splitting the same skill diverge every checkout.
+    if not np_sync_resolve.owns_job("skills"):
+        _log("not the skills owner; detected: %s" % " ".join(cands))
+        print("np-skill-maintain: skills.owner names another machine, "
+              "so splits skip here", file=sys.stderr)
+        return "detected %d, another machine owns skill splits" % len(cands)
 
     prompt_file = os.path.join(_NP, "agents", "np-flow-skill-maintain.md")
     if not os.path.isfile(prompt_file):
