@@ -119,6 +119,9 @@
    by the effect, not the exit code: `INDEX.md` must appear in `git status`.
 7. **Diff:** `git -C "$REPO" diff` — show the user. Deliver it as a rendered diff,
    not a description ([[np-flow-deliver-diff]]).
+   Confirm each deleted line is intended. An "add via MCP contribute" commit once replaced
+   the top 39 lines of an existing wiki concept page with a new topic. A new topic gets its
+   own section or page. Apply this check to MCP contribute commits too.
 8. **Commit** with conventional subject (see `AGENTS.md` § "Commit conventions",
    also gated by [[np-flow-concise-output]]). Stage explicit paths **and pass the same
    pathspec to `commit`** — a bare `commit` after an explicit `add` still commits the
