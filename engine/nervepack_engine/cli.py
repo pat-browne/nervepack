@@ -82,6 +82,7 @@ import np_quota_watch  # noqa: E402
 import np_onboard  # noqa: E402
 import np_scheduler_install  # noqa: E402
 import np_skill_maintain  # noqa: E402
+import np_skill_scan  # noqa: E402
 import np_suggestion_resolve  # noqa: E402
 import np_sync  # noqa: E402
 import np_toggle  # noqa: E402
@@ -404,10 +405,14 @@ def main(argv=None):
 
     if argv[0] == "lint":
         # Advisory report: exit 0 unless --strict. A bad subcommand is a typo, so exit 2.
-        if argv[1:2] != ["frontmatter"]:
+        runners = {"frontmatter": np_frontmatter_lint.run,
+                   "skills": np_skill_scan.run}
+        if argv[1:2] and argv[1] in runners:
+            runner = runners[argv[1]]
+        else:
             return _unknown("lint check", " ".join(argv[1:2]) or "(none)")
         try:
-            return np_frontmatter_lint.run(argv[2:])
+            return runner(argv[2:])
         except Exception as exc:
             _bail("lint", "unhandled exception: %r" % exc)
             return 1

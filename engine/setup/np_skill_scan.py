@@ -4,6 +4,7 @@
 Exit is 0 unless --strict, which exits 1 on a high finding or a read error.
 Markers read "np-scan: allow RULE-ID" and count only with --trust-markers.
 """
+import bisect
 import ipaddress
 import json
 import os
@@ -18,11 +19,13 @@ for _p in (_HERE, _ENGINE):
         sys.path.insert(0, _p)
 
 SCHEMA = "nervepack.skill-scan/1"
-MAX_BYTES = 64 * 1024 * 1024
+MAX_BYTES = 16 * 1024 * 1024
+MAX_PER_RULE = 200
 TOOL_DESC_MAX = 8 * 1024 * 1024
 WINDOW_LINES = 5
 WINDOW_SPAN = 25
 EXCERPT_MAX = 120
+B64_SPAN = 256
 SEVERITIES = ("high", "warn", "info")
 
 RULES = {
@@ -76,9 +79,12 @@ RULES = {
                        "doc": "input larger than the scan cap, tail not scanned"},
     "scan-suppressed": {"severity": "info", "category": "scan",
                         "doc": "a trusted allow marker suppressed a finding"},
+    "scan-capped": {"severity": "info", "category": "scan",
+                    "doc": "a rule hit its per-file finding cap, later hits not listed"},
 }
 
-_NEVER_SUPPRESS = frozenset(("hidden-html-comment", "scan-truncated", "scan-suppressed"))
+_NEVER_SUPPRESS = frozenset((
+    "hidden-html-comment", "scan-truncated", "scan-suppressed", "scan-capped"))
 
 _I = re.IGNORECASE
 _MARKER = re.compile(r"np-scan:\s*allow\s+([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+){0,20})")
@@ -196,24 +202,26 @@ def _raw_ip(host):
     return not (ip.is_loopback or ip.is_unspecified)
 
 
-def _find_urls(window):
+def _find_urls(window, skip=()):
     for m in _URL.finditer(window):
         scheme, host = m.group(1).lower(), _host_of(m.group(2))
         if not host:
             continue
-        if _raw_ip(host) and not _PRIVATE_HOST.match(host):
+        if "url-raw-ip" not in skip and _raw_ip(host) and not _PRIVATE_HOST.match(host):
             yield "url-raw-ip", m.start(), None
-        if any(label.startswith("xn--") for label in host.split(".")):
+        if "xn--" in host and any(label.startswith("xn--") for label in host.split(".")):
             yield "url-punycode", m.start(), None
         if host in _SHORTENERS:
             yield "url-shortener", m.start(), None
         if scheme == "ftp":
             yield "url-non-https", m.start(), "warn"
-        elif scheme == "http" and not _is_local_host(host):
+        elif scheme == "http" and "url-non-https" not in skip and not _is_local_host(host):
             yield "url-non-https", m.start(), None
 
 
 def _find_rm(window):
+    if "rm" not in window:
+        return
     for m in _RM.finditer(window):
         if re.search(r"(?:^|\s)-[A-Za-z]*[rR]|--recursive", m.group(1)):
             yield "cmd-rm-rf-root", m.start(), None
@@ -235,6 +243,8 @@ def _find_env_to_network(window):
     for m in _ENV_PIPE.finditer(window):
         yield "exfil-env-to-network", m.start(), None
         return
+    if not _NET_DATA.search(window):
+        return
     for m in _NET_TOOL.finditer(window):
         tail = window[m.start():m.start() + 300]
         if _NET_DATA.search(tail) and _SENSITIVE_PATH.search(tail):
@@ -247,9 +257,11 @@ def _find_base64(window):
         blob = m.group(0)
         if not (re.search(r"[a-z]", blob) and re.search(r"[A-Z]", blob)):
             continue
-        lo = window.rfind(" ", 0, m.start()) + 1
-        hi = window.find(" ", m.end())
-        if "://" in window[lo:hi if hi >= 0 else len(window)]:
+        base = max(0, m.start() - B64_SPAN)
+        seg = window[base:m.end() + B64_SPAN]
+        lo = seg.rfind(" ", 0, m.start() - base) + 1
+        hi = seg.find(" ", m.end() - base)
+        if "://" in seg[lo:hi if hi >= 0 else len(seg)]:
             continue
         yield "hidden-base64", m.start(), None
 
@@ -294,15 +306,63 @@ def _find_homoglyph(window):
             return
 
 
-def _find_simple(window):
-    for rule, rx in _SIMPLE:
-        m = rx.search(window)
-        if m:
-            yield rule, m.start(), None
+def _simple(prefix):
+    rules = [(r, rx) for r, rx in _SIMPLE if r.startswith(prefix)]
+
+    def find(window, skip):
+        for rule, rx in rules:
+            m = None if rule in skip else rx.search(window)
+            if m:
+                yield rule, m.start(), None
+    return find, tuple(r for r, _ in rules)
 
 
-_FINDERS = (_find_simple, _find_rm, _find_exfil, _find_env_to_network, _find_base64,
-            _find_urls, _find_homoglyph)
+def _plain(fn):
+    return lambda window, skip: fn(window)
+
+
+_OV, _OV_RULES = _simple("override-")
+_AU, _AU_RULES = _simple("authority-")
+_CM, _CM_RULES = _simple("cmd-")
+_HI, _HI_RULES = _simple("hidden-")
+_URL_RULES = ("url-raw-ip", "url-punycode", "url-shortener", "url-non-https")
+
+
+def _hidden(window, skip):
+    yield from _HI(window, skip)
+    yield from _find_homoglyph(window)
+
+
+def _cmd(window, skip):
+    yield from _CM(window, skip)
+    yield from _find_rm(window)
+    yield from _find_env_to_network(window)
+
+
+_PASSES = (
+    ("ov", _OV, _OV_RULES),
+    ("au", _AU, _AU_RULES),
+    ("cm", _cmd, _CM_RULES + ("cmd-rm-rf-root", "exfil-env-to-network")),
+    ("uni", _hidden, _HI_RULES + ("hidden-homoglyph",)),
+    ("ex", _plain(_find_exfil), ()),
+    ("ur", _find_urls, _URL_RULES),
+    ("b6", _plain(_find_base64), ("hidden-base64",)),
+)
+_GATE_SRC = (
+    r"(?P<ov>\b(?:ignore|disregard|forget|override|bypass|discard|do\s+not|don't|stop|new|"
+    r"never|without|hide|conceal|keep)\b)"
+    r"|(?P<au>\b(?:you|as|this|message|speaking|system|admin)\b|\[|<\|)"
+    r"|(?P<cm>\b(?:curl|wget|base64|chmod|eval|rm|printenv|env)\b)"
+    r"|(?P<ex>\b(?:send|sends|sending|post|posts|posting|upload|uploads|uploading|transmit|"
+    r"transmits|exfiltrat\w*|email|emails|forward|forwards|leak|leaks)\b)"
+    r"|(?P<ur>://)"
+    r"|(?P<b6>(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/]{120})"
+    r"|(?P<uni>[^\x00-\x7f]+|&#)"
+    r"|(?P<em>[*_`]+)")
+_GATE = re.compile(_GATE_SRC)
+_GATE_I = re.compile(_GATE_SRC, _I)
+_PHRASE_FAMILIES = frozenset(("ov", "au", "uni", "em"))
+_NO_SKIP = frozenset(("exfil-send-secrets",))
 
 
 def _escape(text):
@@ -349,6 +409,25 @@ def _suppressible(rule, severity):
             and RULES[rule]["severity"] != "high")
 
 
+def _candidates(text, lines):
+    """Map line index to the cue families the gate found on that line."""
+    starts, pos = [], 0
+    for ln in lines:
+        starts.append(pos)
+        pos += len(ln) + 1
+    out, cur, nxt = {}, set(), 0
+    low = text.lower()
+    gate = _GATE if len(low) == len(text) else _GATE_I
+    for m in gate.finditer(low if gate is _GATE else text):
+        at = m.start()
+        if at >= nxt:
+            idx = bisect.bisect_right(starts, at) - 1
+            nxt = starts[idx + 1] if idx + 1 < len(starts) else len(text) + 1
+            cur = out.setdefault(idx, set())
+        cur.add(m.lastgroup)
+    return out, starts
+
+
 def _scan(text, source, truncated, trust):
     if text.startswith("\ufeff"):
         text = text[1:]
@@ -356,6 +435,7 @@ def _scan(text, source, truncated, trust):
     lines = text.split("\n")
     allow = _allowed(lines) if trust else {}
     found, seen, normed = {}, set(), {}
+    counts, reached, skip = {}, {}, set()
 
     def finding(line_no, rule, severity, excerpt):
         return {"file": source, "line": line_no, "rule": rule, "severity": severity,
@@ -364,9 +444,19 @@ def _scan(text, source, truncated, trust):
     def add(line_no, rule, severity, line, start):
         if (line_no, rule) in seen:
             return
-        seen.add((line_no, rule))
         sev = severity or RULES[rule]["severity"]
-        if rule in allow.get(line_no, ()) and _suppressible(rule, sev):
+        quiet = rule in allow.get(line_no, ()) and _suppressible(rule, sev)
+        out_rule, out_sev = ("scan-suppressed", "info") if quiet else (rule, sev)
+        n = counts.get((out_rule, out_sev), 0)
+        if n >= MAX_PER_RULE:
+            return
+        counts[(out_rule, out_sev)] = n + 1
+        seen.add((line_no, rule))
+        if n + 1 == MAX_PER_RULE:
+            reached[out_rule] = min(line_no, reached.get(out_rule, line_no))
+            if out_sev == RULES[out_rule]["severity"] and out_rule not in _NO_SKIP:
+                skip.add(out_rule)
+        if quiet:
             found[(line_no, "scan-suppressed", rule)] = finding(
                 line_no, "scan-suppressed", "info", "np-scan marker suppressed " + rule)
         else:
@@ -386,26 +476,36 @@ def _scan(text, source, truncated, trust):
                 parts.append(norm(j))
         return " ".join(parts)
 
-    for idx, line in enumerate(lines):
+    cands, starts = _candidates(text, lines)
+    for idx in sorted(cands):
+        line, fams = lines[idx], cands[idx]
         if not line.strip():
             continue
         window = line + " " + lines[idx + 1] if idx + 1 < len(lines) else line
-        for finder in _FINDERS:
-            for rule, start, severity in finder(window):
+        for fam, fn, rules in _PASSES:
+            if fam not in fams or (rules and skip.issuperset(rules)):
+                continue
+            text_in = line if fam in ("ur", "b6") else window
+            for rule, start, severity in fn(text_in, skip):
                 if start < len(line) and (idx + 1, rule) not in seen:
                     add(idx + 1, rule, severity, line, start)
-        first = norm(idx)
+        first = norm(idx) if fams & _PHRASE_FAMILIES else ""
         if first:
             pwin = phrase_window(idx)
             for rule, rx in _PHRASE:
-                m = rx.search(pwin) if (idx + 1, rule) not in seen else None
+                m = rx.search(pwin) if rule not in skip and (idx + 1, rule) not in seen else None
                 if m and m.start() < len(first):
                     add(idx + 1, rule, None, line, 0)
     for m in _HTML_COMMENT.finditer(text):
         body = _MARKER.sub("", m.group(1)) if trust else m.group(1)
         if _COMMENT_CUE.search(body):
-            line_no = text.count("\n", 0, m.start()) + 1
-            add(line_no, "hidden-html-comment", None, lines[line_no - 1], 0)
+            idx = bisect.bisect_right(starts, m.start()) - 1
+            add(idx + 1, "hidden-html-comment", None, lines[idx], 0)
+    if reached:
+        found[(min(reached.values()), "scan-capped")] = finding(
+            min(reached.values()), "scan-capped", "info",
+            "capped at %d findings, later hits not listed: %s" % (
+                MAX_PER_RULE, ", ".join(sorted(reached))))
     if truncated:
         found[(1, "scan-truncated")] = finding(
             1, "scan-truncated", "high", "input exceeds %d bytes, rest not scanned" % MAX_BYTES)
