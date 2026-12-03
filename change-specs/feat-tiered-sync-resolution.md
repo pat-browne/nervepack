@@ -16,7 +16,7 @@ blast_radius:
   - change-specs/feat-tiered-sync-resolution.md
 ---
 
-# 0128: Tiered, machine-aware sync resolution
+# 0129: Tiered, machine-aware sync resolution
 
 ## Context and problem statement
 

@@ -127,11 +127,11 @@ def _park(repo, base):
     branch = "wip/%s-%s" % (machine_id(), time.strftime("%Y%m%d-%H%M%S", time.gmtime()))
     rc, _, err = _git(repo, "branch", branch, "HEAD")
     if rc != 0:
-        return None, False  # nothing changed. HEAD keeps the commits
+        return None, False, False  # nothing changed. HEAD keeps the commits
     pushed = _git(repo, "push", "-q", "origin", "%s:refs/heads/%s" % (branch, branch))[0] == 0
     if _git(repo, "reset", "-q", "--hard", base)[0] != 0:
-        return None, pushed  # commits are safe on the branch, main is not reset
-    return branch, pushed
+        return branch, pushed, False  # commits are safe on the branch, main not reset
+    return branch, pushed, True
 
 
 def resolve_diverged(repo, base="origin/main"):
@@ -162,8 +162,8 @@ def resolve_diverged(repo, base="origin/main"):
                     rc, _, err = _git(repo, *env, "rebase", "--skip")
                     continue
                 _git(repo, "rebase", "--abort")
-                branch, pushed = _park(repo, base)
-                result.update(outcome="parked" if branch else "refused",
+                branch, pushed, reset = _park(repo, base)
+                result.update(outcome="parked" if branch and reset else "refused",
                               branch=branch, pushed=pushed,
                               why="rebase stopped: %s" % np_git_publish._one_line(err))
                 return result
@@ -175,15 +175,15 @@ def resolve_diverged(repo, base="origin/main"):
                     result["tiers"].append(tier)
                 if not ok:
                     _git(repo, "rebase", "--abort")
-                    branch, pushed = _park(repo, base)
-                    result.update(outcome="parked" if branch else "refused",
+                    branch, pushed, reset = _park(repo, base)
+                    result.update(outcome="parked" if branch and reset else "refused",
                                   branch=branch, pushed=pushed,
                                   why="tier %d conflict in %s" % (tier, f))
                     return result
             if _git(repo, "add", "-A", "--", *files)[0] != 0:
                 _git(repo, "rebase", "--abort")
-                branch, pushed = _park(repo, base)
-                result.update(outcome="parked" if branch else "refused",
+                branch, pushed, reset = _park(repo, base)
+                result.update(outcome="parked" if branch and reset else "refused",
                               branch=branch, pushed=pushed,
                               why="could not stage %s" % ", ".join(files))
                 return result
@@ -219,7 +219,8 @@ def describe(result):
         where = "pushed" if result["pushed"] else "local only"
         return ("parked local commits on %s (%s): %s. main reset to origin%s"
                 % (result["branch"], where, result["why"], paths))
-    return "could not resolve: %s" % result["why"]
+    saved = " Local commits saved on %s." % result["branch"] if result["branch"] else ""
+    return "could not resolve: %s.%s" % (result["why"], saved)
 
 
 def owns_job(job):
