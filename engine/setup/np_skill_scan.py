@@ -369,7 +369,7 @@ def _escape(text):
     for ch in text:
         if ch == "\t":
             out.append(" ")
-        elif unicodedata.category(ch) in ("Cc", "Cf", "Co", "Cs", "Cn") or ch in "  ":
+        elif unicodedata.category(ch) in ("Cc", "Cf", "Co", "Cs", "Cn") or ch in "\u2028\u2029":
             out.append("\\u%04x" % ord(ch) if ord(ch) <= 0xFFFF else "\\U%08x" % ord(ch))
         else:
             out.append(ch)
