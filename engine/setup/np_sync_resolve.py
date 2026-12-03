@@ -3,6 +3,7 @@
 import os
 import re
 import socket
+import subprocess
 import time
 
 import np_git_publish
@@ -15,10 +16,17 @@ _LEGACY_CRON = re.compile(
     r"^(evaluator|promote|refine|compact|episodic|kb-promote|review-watch): "
     r"|^skill\(maintain\): .*\(auto\)$")
 _CRON_TRAILER = re.compile(r"^cron:[a-z0-9-]+$")
+# Fail-safe on rebase steps. Each step replays one commit or resolves one stop.
+_MAX_REBASE_STEPS = 1000
+# Per git call. Sync runs at session start, so a hung push must not stall it.
+_GIT_TIMEOUT = 120
 
 
 def machine_id():
-    """Short name of this machine. NP_MACHINE overrides it."""
+    """Short name of this machine. NP_MACHINE overrides it.
+
+    Two machines with the same hostname share an id. Set NP_MACHINE on one.
+    """
     name = os.environ.get("NP_MACHINE") or socket.gethostname() or "unknown"
     return re.sub(r"[^A-Za-z0-9_-]", "-", name.split(".")[0]).lower() or "unknown"
 
@@ -30,7 +38,17 @@ def trailer_args(source):
 
 
 def _git(repo, *args):
-    return np_git_publish._git(repo, *args)
+    """git -C repo with a timeout and no prompts. (rc, stdout, stderr)."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    try:
+        r = subprocess.run(["git", "-C", repo] + list(args), capture_output=True,
+                           text=True, encoding="utf-8", errors="replace",
+                           stdin=subprocess.DEVNULL, env=env, timeout=_GIT_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return 124, "", "git %s timed out after %ds" % (args[0], _GIT_TIMEOUT)
+    except OSError as exc:
+        return 1, "", str(exc)
+    return r.returncode, r.stdout.strip(), r.stderr
 
 
 def commit_source(repo, rev):
@@ -107,8 +125,9 @@ def _resolve_file(repo, base, fork, path, replaying):
 def _park(repo, base):
     """Save local commits on a wip branch, push it if we can, reset to base."""
     branch = "wip/%s-%s" % (machine_id(), time.strftime("%Y%m%d-%H%M%S", time.gmtime()))
-    if _git(repo, "branch", branch, "HEAD")[0] != 0:
-        return None, False
+    rc, _, err = _git(repo, "branch", branch, "HEAD")
+    if rc != 0:
+        return None, False  # nothing changed. HEAD keeps the commits
     pushed = _git(repo, "push", "-q", "origin", "%s:refs/heads/%s" % (branch, branch))[0] == 0
     if _git(repo, "reset", "-q", "--hard", base)[0] != 0:
         return None, pushed  # commits are safe on the branch, main is not reset
@@ -129,16 +148,17 @@ def resolve_diverged(repo, base="origin/main"):
         env = ["-c", "core.editor=true"]
         fork = _git(repo, "merge-base", base, "HEAD")[1]
         rc, _, err = _git(repo, *env, "rebase", "-q", base)
-        for _ in range(1000):
+        for _ in range(_MAX_REBASE_STEPS):
             if rc == 0:
                 result["outcome"] = "resolved"
                 return result
-            files = _git(repo, "diff", "--name-only", "--diff-filter=U")[1].split()
-            if not files:
+            drc, out, _ = _git(repo, "diff", "--name-only", "--diff-filter=U")
+            files = out.split()
+            if drc != 0 or not files:
                 # Skip only a commit that became empty. Anything else is parked.
                 empty = (_git(repo, "diff", "--quiet", "HEAD")[0] == 0
                          and _git(repo, "diff", "--cached", "--quiet")[0] == 0)
-                if np_git_publish._rebase_in_progress(repo) and empty:
+                if drc == 0 and np_git_publish._rebase_in_progress(repo) and empty:
                     rc, _, err = _git(repo, *env, "rebase", "--skip")
                     continue
                 _git(repo, "rebase", "--abort")
@@ -172,7 +192,8 @@ def resolve_diverged(repo, base="origin/main"):
             else:
                 rc, _, err = _git(repo, *env, "rebase", "--continue")
         _git(repo, "rebase", "--abort")
-        result["why"] = np_git_publish._one_line(err) or "rebase failed"
+        result["why"] = "rebase passed %d steps: %s" % (
+            _MAX_REBASE_STEPS, np_git_publish._one_line(err) or "no progress")
         return result
     except Exception as exc:  # fail-open: sync must never crash
         if np_git_publish._rebase_in_progress(repo):
@@ -191,12 +212,13 @@ def all_cron(repo, rng):
 
 def describe(result):
     tiers = ",".join(str(t) for t in sorted(result["tiers"])) or "none"
+    paths = " [%s]" % ", ".join(result["paths"]) if result["paths"] else ""
     if result["outcome"] == "resolved":
-        return "auto-resolved divergence (tiers %s)" % tiers
+        return "auto-resolved divergence (tiers %s)%s" % (tiers, paths)
     if result["outcome"] == "parked":
         where = "pushed" if result["pushed"] else "local only"
-        return ("parked local commits on %s (%s): %s. main reset to origin"
-                % (result["branch"], where, result["why"]))
+        return ("parked local commits on %s (%s): %s. main reset to origin%s"
+                % (result["branch"], where, result["why"], paths))
     return "could not resolve: %s" % result["why"]
 
 
