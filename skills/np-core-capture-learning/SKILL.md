@@ -83,7 +83,12 @@ tree.
 
 Then delegate to [[np-core-contribute]]. Follow its full protocol: preflight for other
 writers, sync first, check `INDEX.md`, pick the right skill (extend over create),
-write the edit, regenerate index, diff, commit, ask before push.
+write the edit, regenerate index, diff, commit, then push.
+Content (overlay) captures need no approval. Push them straight to main. If the content
+repo requires a PR, merge it once its checks pass.
+Engine edits always go by PR, merged once checks pass.
+A non-fast-forward push: `git pull --rebase`, then push again. A rebase conflict stops the
+capture: resolve it by hand, as np-core-contribute describes. Never force-push.
 
 The preflight is not optional. Both repos are one working tree shared with other
 sessions and with crons that commit to `skills/`, so a capture that skips it can
