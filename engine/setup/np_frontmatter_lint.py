@@ -236,8 +236,8 @@ def run(argv):
     try:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    except (OSError, ValueError):
-        pass  # keep the stream as it is; the report still prints
+    except Exception:  # noqa: BLE001 - reconfigure is best-effort; the report must still print
+        pass
     if opts["json"]:
         sys.stdout.write(json.dumps({"schema": 1, "files": total, "findings": findings,
                                      "counts": dict(sorted(counts.items()))}, indent=2) + "\n")

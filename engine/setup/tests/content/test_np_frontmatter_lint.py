@@ -405,5 +405,32 @@ class TestReviewFixes(Base):
         self.assertEqual(self.codes(), [])
 
 
+    def _run_with_failing_reconfigure(self, exc):
+        class Stream(io.StringIO):
+            def reconfigure(self, **_kw):
+                raise exc
+
+        out = Stream()
+        with mock.patch.object(sys, "stdout", out):
+            rc = fl.run(["--root", self.root])
+        self.assertEqual(rc, 0)
+        self.assertIn("0 findings", out.getvalue())
+
+    def test_reconfigure_typeerror_does_not_abort_the_report(self):
+        self._run_with_failing_reconfigure(TypeError("bad kwargs"))
+
+    def test_reconfigure_oserror_does_not_abort_the_report(self):
+        self._run_with_failing_reconfigure(OSError("closed"))
+
+    def test_layout_failure_names_the_type_not_the_message(self):
+        err = io.StringIO()
+        with mock.patch.object(fl, "wiki_dirs", side_effect=KeyError("SECRET-VALUE")), \
+                mock.patch.object(sys, "stderr", err):
+            files, findings = self.scan()
+        self.assertEqual((files, findings), (0, []))
+        self.assertIn("layout resolution failed (KeyError)", err.getvalue())
+        self.assertNotIn("SECRET-VALUE", err.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
