@@ -61,7 +61,7 @@ are the only place that ever happens.
    - `fast-forwarded N commit(s)` → show what landed (`git log <prev>..HEAD --oneline`); no further action.
    - Symptom: status reads `up to date`, but a skill merged upstream is missing from `~/.claude/skills` and the session skill list.
      Run `cli.py setup link-skills`. It links the skill and regenerates both INDEX.md files.
-     If it fails, run [[np-core-doctor]]. Details: `references/scope-and-caveats.md`.
+     If it exits nonzero or the skill is still missing, run [[np-core-doctor]]. Details: `references/scope-and-caveats.md`.
    - `local is N ahead` → never push straight to main; branch, push, open a PR.
    - `SKIPPED (dirty)` → show `git status --short`; suggest [[np-core-contribute]] or a stash.
    - `DIVERGED` → surface both sides; ask the user how to resolve, don't auto-resolve.
