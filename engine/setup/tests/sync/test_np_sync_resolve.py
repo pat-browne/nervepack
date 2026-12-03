@@ -88,7 +88,7 @@ class Tiers(unittest.TestCase):
 
     def test_legacy_auto_subject_reads_as_cron(self):
         _commit(self.repo, "x", "1", "skill(maintain): split a into body+references (auto)")
-        self.assertEqual(np_sync_resolve.commit_source(self.repo, "HEAD"), "cron")
+        self.assertEqual(np_sync_resolve.commit_source(self.repo, "HEAD"), "legacy")
         _commit(self.repo, "x", "2", "fix: a real change")
         self.assertEqual(np_sync_resolve.commit_source(self.repo, "HEAD"), "human")
 
@@ -129,11 +129,38 @@ class Tiers(unittest.TestCase):
         self.assertEqual(res["outcome"], "refused")
         self.assertIn("dirty", res["why"])
 
+    def test_person_hidden_behind_newer_cron_on_origin_still_wins(self):
+        _commit(self.other, "skill.md", "person\n", "fix: person edit", None,
+                "2026-12-01T08:00:00")
+        self._diverge("skill.md", "cron-after\n", "cron:x", "local\n", "cron:y",
+                      local_when="2026-12-01T11:00:00")
+        res = np_sync_resolve.resolve_diverged(self.repo)
+        self.assertEqual(res["tiers"], [3])
+        self.assertEqual(self._read("skill.md"), "cron-after\n")
+
+    def test_legacy_subject_never_beats_a_person(self):
+        self._diverge("skill.md", "origin\n", None, "local\n", None)
+        _git(self.repo, "commit", "-q", "--amend", "-m", "evaluator: looks like a cron")
+        res = np_sync_resolve.resolve_diverged(self.repo)
+        self.assertEqual(res["outcome"], "parked")
+
+    def test_loose_trailer_reads_as_human(self):
+        _commit(self.repo, "x", "1", "fix: real", "cron but really me")
+        self.assertEqual(np_sync_resolve.commit_source(self.repo, "HEAD"), "human")
+        _commit(self.repo, "x", "2", "evaluator: run", "cron:evaluator")
+        self.assertEqual(np_sync_resolve.commit_source(self.repo, "HEAD"), "cron")
+
+    def test_legacy_commits_are_not_pushed(self):
+        _commit(self.repo, "x", "1", "evaluator: nightly")
+        self.assertFalse(np_sync_resolve.all_cron(self.repo, "origin/main..HEAD"))
+
     def test_pick_side_table(self):
         self.assertEqual(np_sync_resolve.pick_side("cron", "cron", 5, 5), "origin")
         self.assertEqual(np_sync_resolve.pick_side("cron", "human", 9, 1), "origin")
         self.assertEqual(np_sync_resolve.pick_side("human", "cron", 1, 9), "local")
         self.assertIsNone(np_sync_resolve.pick_side("human", "human", 9, 1))
+        self.assertIsNone(np_sync_resolve.pick_side("legacy", "human", 9, 1))
+        self.assertEqual(np_sync_resolve.pick_side("legacy", "cron", 9, 1), "local")
 
 
 if __name__ == "__main__":

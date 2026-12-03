@@ -49,9 +49,12 @@ We will resolve a diverged engine or personal overlay at sync time by tier:
 - Tier 4: person vs person parks local commits on `wip/<machine>-<stamp>`,
   pushes that branch, and resets main to origin.
 
-Commit origin comes from `Np-Machine` and `Np-Source` trailers. An older commit
-with no trailer reads as a cron when its subject matches a known cron prefix or
-ends in `(auto)`. Sync pushes resolved commits only when every one is a cron's.
+Commit origin comes from `Np-Machine` and `Np-Source` trailers. Only an exact
+`cron:<job>` trailer makes a cron commit. An untrailed commit with a known cron
+subject reads as legacy. Legacy counts as a cron against a cron, never against
+a person. The origin side is human when any origin commit on the file since the
+fork is a person's. A rebase stop that is not an emptied commit parks too. Sync
+pushes resolved commits only when every one has an exact cron trailer.
 `skills.owner` names the one machine that runs skill splits.
 
 Chosen option: "Tiered resolution", because it clears the common cases with no
