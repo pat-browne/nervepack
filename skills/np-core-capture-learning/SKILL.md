@@ -84,7 +84,8 @@ tree.
 Then delegate to [[np-core-contribute]]. Follow its full protocol: preflight for other
 writers, sync first, check `INDEX.md`, pick the right skill (extend over create),
 write the edit, regenerate index, diff, commit, then push.
-Content captures (overlay) need no OK: push and merge on green, always. Engine edits go by PR.
+Content (overlay) captures need no OK. Push to main, or merge the capture PR once its checks pass.
+Engine edits go by PR. Push failures follow np-core-contribute's rebase-and-retry step.
 
 The preflight is not optional. Both repos are one working tree shared with other
 sessions and with crons that commit to `skills/`, so a capture that skips it can
