@@ -15,5 +15,5 @@ Add these to every brief for a repo-editing worker.
   Run the tests, read the result in a separate command, then commit.
 - **Assert one match before a scripted replace.** A replace with an empty search string
   inserts text at every position. Assert exactly one match first.
-- **Check a "kept everything" merge report.** Verify it with the parent-lines check in the
-  content skill `np-kb-git-gotchas`, rule 19b.
+- **Check a "kept everything" merge report.** Verify it with the parent-lines check.
+  See [[np-kb-git-gotchas]] for the check.
