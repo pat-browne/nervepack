@@ -81,7 +81,7 @@ draft through [[np-flow-concise-output]]. Cross-reference another skill by
 the target repo's own convention, never a relative file path (see
 references/cross-reference-convention.md)) → guarantee an inbound
 `[[wikilink]]` → new engine skill only: register it in `plugin.json` →
-relink + regenerate INDEX → diff → commit (explicit paths, no LLM
+relink + regenerate INDEX → diff (confirm each deletion is intended) → commit (explicit paths, no LLM
 attribution) → push (overlay: no confirmation gate; engine: PR). Full 9-step
 recipe with commands: references/steps.md
 

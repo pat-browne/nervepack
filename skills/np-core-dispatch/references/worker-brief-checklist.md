@@ -10,3 +10,11 @@ Add these to every brief for a repo-editing worker.
   fix and the passing run after. A missing red run needs a stated reason.
 - **Confirm every push.** After pushing, run `git ls-remote origin <branch>` and
   report the SHA. A reported push has failed to land before.
+- **Read the test result before the commit.** Never chain tests, commit and push in one
+  command. A worker did, and a failing run still committed and pushed a corrupted file.
+  Run the tests, read the result in a separate command, then commit.
+- **Assert one match before a scripted replace.** A replace with an empty search string
+  inserts text at every position. Assert exactly one match first.
+- **Check a "kept everything" merge report.** Do not trust a worker's claim that a merge kept
+  every line from both sides. Check that each line of both merge parents still appears in
+  the merged file. See [[np-kb-git-gotchas]] for the check.
