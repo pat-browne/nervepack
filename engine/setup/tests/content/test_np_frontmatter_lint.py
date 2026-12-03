@@ -189,6 +189,13 @@ class TestScan(Base):
                CONCEPT.replace('["rust-book"]', "[]"))
         self.assertEqual(self.codes(), [])
 
+    def test_block_list_is_valid(self):
+        _write(self.root, "wiki/concepts/nervepack/nervepack.md",
+               CONCEPT.replace('sources: ["rust-book"]', "sources:\n  - item1\n  - item2"))
+        self.assertEqual(self.codes(), [])
+        fm = fl.parse(CONCEPT.replace('sources: ["rust-book"]', "sources:\n  - item1\n  - item2"))
+        self.assertEqual(fm["sources"], ["item1", "item2"])
+
     def test_file_without_frontmatter(self):
         _write(self.root, "wiki/concepts/nervepack/nervepack.md", "# just a heading\n")
         _, findings = self.scan()
