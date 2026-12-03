@@ -41,6 +41,22 @@ block, validates it, and renders it. A CLI offers `check` and `template`.
 Chosen option: "A fenced JSON block with A2A names", because it is the only option
 that is both machine-checked and standard-shaped without a new dependency.
 
+## Fields
+
+| Field | Type | Required | Rule |
+|---|---|---|---|
+| schema | string | yes | Equals `nervepack.worker-report/1`. |
+| state | string | yes | One of the eight A2A states in lowercase kebab form. |
+| summary | string | yes | Non-empty. |
+| artifacts | list | no | Each item needs a unique non-empty `artifactId` and a non-empty `parts` list. |
+| artifacts[].name | string | no | Plain string when present. |
+| parts[] | object | yes | Exactly one of `text`, `url`, `data`, `raw`. `mediaType`, `filename`, `metadata` may sit beside it. |
+| needs | string | for input-required and auth-required | Non-empty there. Null counts as absent. Not checked in other states. |
+| captured | list | no | Strings only. |
+
+`normalize_state` maps house words ("in progress", "waiting on me", "paused",
+"done") and real states, any case, to a state. Anything else raises ValueError.
+
 ## Non-goals
 
 - No wiring into `engine/nervepack_engine/cli.py`. A pending PR edits that file.

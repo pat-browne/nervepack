@@ -55,14 +55,35 @@ class Constants(unittest.TestCase):
                          {"completed", "failed", "canceled", "rejected"})
         self.assertTrue(set(wr.TERMINAL_STATES) <= set(wr.STATES))
 
-    def test_house_words(self):
-        self.assertEqual(wr.HOUSE_WORDS, {
-            "in progress": "working",
-            "waiting on me": "input-required",
-            "paused": "input-required",
-            "done": "completed",
-        })
+    def test_house_words_map_to_real_states(self):
         self.assertTrue(set(wr.HOUSE_WORDS.values()) <= set(wr.STATES))
+
+
+class NormalizeState(unittest.TestCase):
+    def test_house_words(self):
+        self.assertEqual(wr.normalize_state("in progress"), "working")
+        self.assertEqual(wr.normalize_state("waiting on me"), "input-required")
+        self.assertEqual(wr.normalize_state("paused"), "input-required")
+        self.assertEqual(wr.normalize_state("done"), "completed")
+
+    def test_case_and_whitespace(self):
+        self.assertEqual(wr.normalize_state("  In Progress \n"), "working")
+        self.assertEqual(wr.normalize_state("DONE"), "completed")
+
+    def test_real_states_pass_through(self):
+        for state in ALL_STATES:
+            self.assertEqual(wr.normalize_state(state), state)
+        self.assertEqual(wr.normalize_state(" Input-Required "), "input-required")
+
+    def test_unknown_raises_value_error(self):
+        for bad in ("finished", "", "   ", "in  progress"):
+            with self.assertRaises(ValueError):
+                wr.normalize_state(bad)
+
+    def test_non_string_raises_value_error(self):
+        for bad in (None, 3, ["done"]):
+            with self.assertRaises(ValueError):
+                wr.normalize_state(bad)
 
 
 class ValidateStates(unittest.TestCase):
@@ -160,6 +181,12 @@ class ValidateNeeds(unittest.TestCase):
     def test_present_needs_accepted_when_required(self):
         for state in ("input-required", "auth-required"):
             self.assertEqual(wr.validate(good(state=state, needs="pick a base")), [])
+
+    def test_null_needs_is_absent(self):
+        self.assertEqual(wr.validate(good(state="completed", needs=None)), [])
+        errs = wr.validate(good(state="input-required", needs=None))
+        self.assertEqual(len(errs), 1)
+        self.assertIn("needs", errs[0])
 
     def test_needs_not_enforced_otherwise(self):
         self.assertEqual(wr.validate(good(state="completed", needs="extra")), [])
@@ -352,6 +379,45 @@ class Extract(unittest.TestCase):
     def test_unicode_survives(self):
         obj = good(summary="café ✓")
         self.assertEqual(wr.extract(fence(obj))["summary"], "café ✓")
+
+    def test_deep_nesting_is_bad_json_not_a_traceback(self):
+        with self.assertRaises(wr.BadReportJson):
+            wr.extract("```nervepack-report\n%s\n```\n" % ("[" * 5000))
+
+    def test_unicode_line_separators_stay_inside_strings(self):
+        obj = good(summary="a\u2028b\u0085c\u2029d\x0be\x0cf")
+        text = "```nervepack-report\n" + json.dumps(obj, ensure_ascii=False) + "\n```\n"
+        self.assertEqual(wr.extract(text), obj)
+
+    def test_lone_cr_is_not_a_line_break_inside_a_value(self):
+        obj = good(summary="a\rb")
+        text = "```nervepack-report\n" + json.dumps(obj, ensure_ascii=False) + "\n```\n"
+        self.assertEqual(wr.extract(text), obj)
+
+    def test_earlier_bare_fence_does_not_hide_report(self):
+        text = "```\nexample\n```\n\n" + fence(good(summary="later"))
+        self.assertEqual(wr.extract(text)["summary"], "later")
+
+    def test_earlier_other_fences_do_not_hide_report(self):
+        cases = [("```", "```"), ("```python", "```"), ("````", "````"),
+                 ("~~~", "~~~"), ("~~~text", "~~~")]
+        for opener, closer in cases:
+            text = "%s\ncode\n%s\n\n%s" % (opener, closer, fence(good(summary="later")))
+            self.assertEqual(wr.extract(text)["summary"], "later", opener)
+
+    def test_example_nested_in_same_length_fence_then_real_block(self):
+        example = "```markdown\n" + fence(good(summary="example")) + "```\n"
+        got = wr.extract(example + "\n" + fence(good(summary="real")))
+        self.assertEqual(got["summary"], "real")
+
+    def test_tilde_fence_hides_backtick_report_inside_it(self):
+        text = "~~~\n" + fence(good(summary="quoted")) + "~~~\n"
+        with self.assertRaises(wr.NoReportBlock):
+            wr.extract(text)
+
+    def test_fence_closed_by_longer_run_then_report(self):
+        text = "```\ncode\n`````\n" + fence(good(summary="later"))
+        self.assertEqual(wr.extract(text)["summary"], "later")
 
     def test_info_string_must_match_exactly(self):
         with self.assertRaises(wr.NoReportBlock):

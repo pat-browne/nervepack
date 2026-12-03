@@ -26,7 +26,7 @@ HOUSE_WORDS = {
 CONTENT_KEYS = ("text", "url", "data", "raw")
 _STRING_CONTENT_KEYS = ("text", "url", "raw")
 
-_FENCE = re.compile(r"^ {0,3}(`{3,})(.*)$")
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 
 class ReportError(ValueError):
@@ -41,30 +41,46 @@ class BadReportJson(ReportError):
     """The last nervepack-report block is not a JSON object."""
 
 
+def _closes(match, char, count):
+    return (match is not None and match.group(1)[0] == char
+            and len(match.group(1)) >= count and not match.group(2).strip())
+
+
 def _blocks(text):
-    """Yield (start_line, body) for each top-level nervepack-report fence."""
-    lines = text.splitlines()
+    """Yield (start_line, body) for each nervepack-report fence.
+
+    A closed fence of another kind hides nothing after it. A report fence
+    inside a longer open backtick fence, or inside a tilde fence, is ignored.
+    """
+    lines = [ln[:-1] if ln.endswith("\r") else ln for ln in text.split("\n")]
+    outer = None
     i = 0
     while i < len(lines):
         m = _FENCE.match(lines[i])
         if not m:
             i += 1
             continue
-        ticks, info = len(m.group(1)), m.group(2).strip()
-        if "`" in info:  # inline code, not a fence
+        char, count, info = m.group(1)[0], len(m.group(1)), m.group(2).strip()
+        if char == "`" and "`" in info:  # inline code, not a fence
             i += 1
             continue
-        start, body = i + 1, []
-        i += 1
-        while i < len(lines):
-            close = _FENCE.match(lines[i])
-            if close and len(close.group(1)) >= ticks and not close.group(2).strip():
-                break
-            body.append(lines[i])
+        if outer is not None and _closes(m, *outer):
+            outer = None
             i += 1
-        i += 1
-        if info == INFO_STRING:
+            continue
+        is_report = char == "`" and info == INFO_STRING
+        if is_report and (outer is None or (outer[0] == "`" and count >= outer[1])):
+            start, body = i + 1, []
+            i += 1
+            while i < len(lines) and not _closes(_FENCE.match(lines[i]), "`", count):
+                body.append(lines[i])
+                i += 1
+            i += 1
             yield start, "\n".join(body)
+            continue
+        if outer is None:
+            outer = (char, count)
+        i += 1
 
 
 def extract(report_text):
@@ -77,6 +93,9 @@ def extract(report_text):
     start, body = found
     try:
         obj = json.loads(body)
+    except RecursionError:
+        raise BadReportJson("%s block (from line %d) is nested too deeply"
+                            % (INFO_STRING, start))
     except ValueError as exc:
         raise BadReportJson("%s block (from line %d) is not valid JSON: %s"
                             % (INFO_STRING, start, exc))
@@ -84,6 +103,16 @@ def extract(report_text):
         raise BadReportJson("%s block (from line %d) must be a JSON object"
                             % (INFO_STRING, start))
     return obj
+
+
+def normalize_state(word):
+    """Map a state or house word to a state. Raise ValueError for anything else."""
+    key = word.strip().lower() if isinstance(word, str) else None
+    if key in STATES:
+        return key
+    if key in HOUSE_WORDS:
+        return HOUSE_WORDS[key]
+    raise ValueError("not a state or house word: %r" % (word,))
 
 
 def _blank(val):
