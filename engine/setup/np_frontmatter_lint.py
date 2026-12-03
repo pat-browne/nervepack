@@ -161,9 +161,10 @@ def scan(root, registry):
         dirs = wiki_dirs(root)
     except Exception as exc:  # noqa: BLE001 - a bad manifest must not crash an advisory lint
         sys.stderr.write("lint frontmatter: layout resolution failed (%s)\n" % type(exc).__name__)
-        dirs = []
-    if not dirs:
+        dirs = None
+    if dirs is not None and not dirs:
         sys.stderr.write("lint frontmatter: no wiki routes resolved under %s\n" % root)
+    dirs = dirs or []
     for rel_dir in dirs:
         base = os.path.join(root, *rel_dir.split("/"))
         for dirpath, dirnames, filenames in os.walk(base):
@@ -210,6 +211,15 @@ def _parse_args(argv):
     return opts
 
 
+def _emit(text):
+    """Write to stdout; a non-UTF-8 stream gets backslash escapes, not a crash."""
+    try:
+        sys.stdout.write(text)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stdout, "encoding", None) or "ascii"
+        sys.stdout.write(text.encode(enc, "backslashreplace").decode(enc))
+
+
 def run(argv):
     try:
         opts = _parse_args(argv)
@@ -239,14 +249,14 @@ def run(argv):
     except Exception:  # noqa: BLE001 - reconfigure is best-effort; the report must still print
         pass
     if opts["json"]:
-        sys.stdout.write(json.dumps({"schema": 1, "files": total, "findings": findings,
+        _emit(json.dumps({"schema": 1, "files": total, "findings": findings,
                                      "counts": dict(sorted(counts.items()))}, indent=2) + "\n")
     else:
         for f in findings:
             tail = (": " + f["detail"]) if f["detail"] else ""
-            sys.stdout.write("%s: %s%s\n" % (f["path"], f["code"], tail))
+            _emit("%s: %s%s\n" % (f["path"], f["code"], tail))
         summary = ", ".join("%s %d" % kv for kv in sorted(counts.items()))
-        sys.stdout.write("%d files, %d findings%s\n"
+        _emit("%d files, %d findings%s\n"
                          % (total, len(findings), (" (" + summary + ")") if summary else ""))
     return 1 if (findings and opts["strict"]) else 0
 

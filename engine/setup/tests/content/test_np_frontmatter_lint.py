@@ -431,6 +431,44 @@ class TestReviewFixes(Base):
         self.assertIn("layout resolution failed (KeyError)", err.getvalue())
         self.assertNotIn("SECRET-VALUE", err.getvalue())
 
+    def test_layout_failure_does_not_also_print_the_no_routes_message(self):
+        err = io.StringIO()
+        with mock.patch.object(fl, "wiki_dirs", side_effect=KeyError("x")), \
+                mock.patch.object(sys, "stderr", err):
+            self.scan()
+        self.assertIn("layout resolution failed", err.getvalue())
+        self.assertNotIn("no wiki routes", err.getvalue())
+
+    def test_resolved_layout_without_routes_still_prints_no_routes(self):
+        err = io.StringIO()
+        with mock.patch.object(fl, "wiki_dirs", return_value=[]), \
+                mock.patch.object(sys, "stderr", err):
+            self.scan()
+        self.assertIn("no wiki routes resolved", err.getvalue())
+        self.assertNotIn("layout resolution failed", err.getvalue())
+
+    def _run_ascii_stdout(self, *args):
+        _write(self.root, "wiki/topics/rust/caf\u00e9.md", "no frontmatter\n")
+        raw = io.BytesIO()
+        out = io.TextIOWrapper(raw, encoding="ascii")
+        out.reconfigure = mock.Mock(side_effect=OSError("closed"))
+        with mock.patch.object(sys, "stdout", out):
+            rc = fl.run(["--root", self.root] + list(args))
+        out.flush()
+        return rc, raw.getvalue().decode("ascii")
+
+    def test_non_ascii_path_prints_on_non_utf8_stdout_text_mode(self):
+        rc, text = self._run_ascii_stdout()
+        self.assertEqual(rc, 0)
+        self.assertIn("1 findings", text)
+        self.assertIn("caf", text)
+
+    def test_non_ascii_path_prints_on_non_utf8_stdout_json_mode(self):
+        rc, text = self._run_ascii_stdout("--json")
+        self.assertEqual(rc, 0)
+        paths = [f["path"] for f in json.loads(text)["findings"]]
+        self.assertEqual(paths, ["wiki/topics/rust/caf\u00e9.md"])
+
 
 if __name__ == "__main__":
     unittest.main()
