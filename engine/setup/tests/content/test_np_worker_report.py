@@ -597,6 +597,89 @@ class CliPy(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
 
 
+class SizeCap(unittest.TestCase):
+    def test_cap_is_ten_mib(self):
+        self.assertEqual(wr.MAX_REPORT_BYTES, 10 * 1024 * 1024)
+
+    def _run(self, argv, stdin_bytes=b""):
+        out, err = io.StringIO(), io.StringIO()
+        stdin = mock.Mock(buffer=io.BytesIO(stdin_bytes))
+        with mock.patch.object(wr, "MAX_REPORT_BYTES", 100), \
+                mock.patch.object(sys, "stdin", stdin), \
+                mock.patch.object(sys, "stdout", out), mock.patch.object(sys, "stderr", err):
+            rc = wr.run(argv)
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_stdin_over_cap(self):
+        rc, out, err = self._run(["check", "-"], b"x" * 101)
+        self.assertEqual(rc, 1)
+        self.assertEqual(out, "report is larger than 100 bytes\n")
+        self.assertNotIn("Traceback", err)
+
+    def test_stdin_at_cap_is_read(self):
+        body = fence(good())
+        pad = b" " * (100 - len(body.encode()))
+        self.assertLessEqual(len(body.encode()), 100)
+        rc, out, _ = self._run(["check", "-"], body.encode() + pad)
+        self.assertEqual((rc, out), (0, "ok completed\n"))
+
+    def test_stdin_over_cap_json(self):
+        rc, out, _ = self._run(["check", "--json", "-"], b"x" * 500)
+        self.assertEqual(rc, 1)
+        self.assertEqual(json.loads(out), {
+            "schema": wr.SCHEMA, "valid": False,
+            "errors": ["report is larger than 100 bytes"], "state": None})
+
+    def test_file_over_cap(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "big.md")
+            with open(path, "wb") as fh:
+                fh.write(b"y" * 101)
+            rc, out, _ = self._run(["check", path])
+            rc_json, out_json, _ = self._run(["check", "--json", path])
+        self.assertEqual((rc, out), (1, "report is larger than 100 bytes\n"))
+        self.assertEqual(rc_json, 1)
+        self.assertFalse(json.loads(out_json)["valid"])
+
+    def test_read_stops_at_cap_plus_one(self):
+        class Spy(io.BytesIO):
+            asked = None
+
+            def read(self, n=-1):
+                Spy.asked = n
+                return super().read(n)
+        stdin = mock.Mock(buffer=Spy(b"z" * 1000))
+        with mock.patch.object(wr, "MAX_REPORT_BYTES", 100), \
+                mock.patch.object(sys, "stdin", stdin):
+            with self.assertRaises(wr.ReportTooLarge):
+                wr._read("-")
+        self.assertEqual(Spy.asked, 101)
+
+    def test_too_large_is_a_report_error(self):
+        self.assertTrue(issubclass(wr.ReportTooLarge, wr.ReportError))
+
+
+class LastResortGuard(unittest.TestCase):
+    def test_unexpected_exception_is_one_line_exit_1(self):
+        out, err = io.StringIO(), io.StringIO()
+        stdin = mock.Mock(buffer=io.BytesIO(fence(good()).encode()))
+        with mock.patch.object(wr, "validate", side_effect=RuntimeError("secret detail")), \
+                mock.patch.object(sys, "stdin", stdin), \
+                mock.patch.object(sys, "stdout", out), mock.patch.object(sys, "stderr", err):
+            rc = wr.run(["check", "-"])
+        self.assertEqual(rc, 1)
+        self.assertEqual(err.getvalue(), "worker-report: internal error (RuntimeError)\n")
+        self.assertEqual(out.getvalue(), "")
+
+    def test_report_error_handling_unchanged(self):
+        out = io.StringIO()
+        stdin = mock.Mock(buffer=io.BytesIO(b"no block\n"))
+        with mock.patch.object(sys, "stdin", stdin), mock.patch.object(sys, "stdout", out):
+            self.assertEqual(wr.run(["check", "-"]), 1)
+        self.assertIn("no nervepack-report block", out.getvalue())
+
+
 class EmitGuard(unittest.TestCase):
     def test_unencodable_text_is_escaped(self):
         buf = io.BytesIO()
