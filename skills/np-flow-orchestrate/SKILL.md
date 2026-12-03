@@ -20,7 +20,8 @@ Announce: "Using np-flow-orchestrate."
 
 Then, for each chosen ticket:
 
-1. Call `start_session` once, with a model. The brief names the ticket.
+1. Call `start_session` once, with a model. The brief names the ticket. Then
+   open it at once with `open_session_in` target `split`, so the user sees it.
 2. The brief tells the child to run the repo's plan/work entry point in its own
    worktree: [[np-flow-develop]], or the repo's own factory when it has one.
 3. Paste the prime and capture blocks from `np-core-dispatch`
