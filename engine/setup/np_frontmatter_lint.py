@@ -230,8 +230,11 @@ def run(argv):
     counts = {}
     for f in findings:
         counts[f["code"]] = counts.get(f["code"], 0) + 1
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    try:
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    except (OSError, ValueError):
+        pass  # keep the stream as it is; the report still prints
     if opts["json"]:
         sys.stdout.write(json.dumps({"schema": 1, "files": total, "findings": findings,
                                      "counts": dict(sorted(counts.items()))}, indent=2) + "\n")
