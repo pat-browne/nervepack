@@ -484,6 +484,7 @@ Periodically (or on user request "lint nervepack"), surface:
 - **Approaching limits** — total sources ≥ 90 (10 from soft cap) or ≥ 270
   (10 from hard cap).
 - **Synthesis gaps** — a `wiki/topics/<topic>/` folder contains source files but has no `kind: topic` synthesis page (`<topic>.md`).
+- **Frontmatter drift** — run `cli.py lint frontmatter` and report its counts by finding code. It checks keys, dates and `kind` against `engine/setup/frontmatter-keys.json`. It is advisory and exits 0.
 
 Don't auto-fix. Surface candidates and let the user decide.
 

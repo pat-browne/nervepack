@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "comment": "Frontmatter keys per page kind, read by np_frontmatter_lint.py. reference keys come from AGENTS.md 'Source frontmatter'. topic and concept keys come from the pages the content overlay holds (see change-specs/feat-frontmatter-lint.md). A key not listed for its kind is reported as unknown.",
+  "types": {
+    "name": "string",
+    "kind": "string",
+    "source_url": "string",
+    "version": "string",
+    "captured_date": "date",
+    "scope": "string",
+    "license": "string",
+    "topic": "string",
+    "domain": "string",
+    "last_updated": "date",
+    "sources": "list"
+  },
+  "kinds": {
+    "reference": {
+      "required": ["name", "source_url", "version", "captured_date", "scope", "license", "topic", "kind"],
+      "optional": ["domain", "last_updated"]
+    },
+    "topic": {
+      "required": ["name", "kind"],
+      "optional": ["last_updated", "sources", "topic", "captured_date", "scope"]
+    },
+    "concept": {
+      "required": ["name", "kind"],
+      "optional": ["last_updated", "sources"]
+    }
+  }
+}

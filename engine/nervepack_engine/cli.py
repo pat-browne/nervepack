@@ -67,6 +67,7 @@ import np_agentic_cron  # noqa: E402
 import np_bootstrap  # noqa: E402
 import np_dashboard  # noqa: E402
 import np_doctor  # noqa: E402
+import np_frontmatter_lint  # noqa: E402
 import np_generate_index  # noqa: E402
 import np_global_config  # noqa: E402
 import np_hook  # noqa: E402
@@ -246,7 +247,7 @@ def _parse_merge_wait_args(argv):
 _COMMANDS = (
     "resume-write", "cron", "setup", "layout", "onboard", "implement-suggestion",
     "merge-wait", "suggestion-resolve", "suggestion-unresolve", "toggle", "doctor",
-    "credentials", "instruction-block", "sync", "open-dashboard", "claim", "hook",
+    "credentials", "instruction-block", "sync", "open-dashboard", "claim", "hook", "lint",
 )
 
 
@@ -399,6 +400,16 @@ def main(argv=None):
             return np_layout_cli.run(argv[1:])
         except Exception as exc:
             _bail("layout", "unhandled exception: %r" % exc)
+            return 1
+
+    if argv[0] == "lint":
+        # Advisory report: exit 0 unless --strict. A bad subcommand is a typo, so exit 2.
+        if argv[1:2] != ["frontmatter"]:
+            return _unknown("lint check", " ".join(argv[1:2]) or "(none)")
+        try:
+            return np_frontmatter_lint.run(argv[2:])
+        except Exception as exc:
+            _bail("lint", "unhandled exception: %r" % exc)
             return 1
 
     if argv[0] == "onboard":
