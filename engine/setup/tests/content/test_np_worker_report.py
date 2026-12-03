@@ -601,10 +601,10 @@ class SizeCap(unittest.TestCase):
     def test_cap_is_ten_mib(self):
         self.assertEqual(wr.MAX_REPORT_BYTES, 10 * 1024 * 1024)
 
-    def _run(self, argv, stdin_bytes=b""):
+    def _run(self, argv, stdin_bytes=b"", cap=100):
         out, err = io.StringIO(), io.StringIO()
         stdin = mock.Mock(buffer=io.BytesIO(stdin_bytes))
-        with mock.patch.object(wr, "MAX_REPORT_BYTES", 100), \
+        with mock.patch.object(wr, "MAX_REPORT_BYTES", cap), \
                 mock.patch.object(sys, "stdin", stdin), \
                 mock.patch.object(sys, "stdout", out), mock.patch.object(sys, "stderr", err):
             rc = wr.run(argv)
@@ -617,11 +617,11 @@ class SizeCap(unittest.TestCase):
         self.assertNotIn("Traceback", err)
 
     def test_stdin_at_cap_is_read(self):
-        body = fence(good())
-        pad = b" " * (100 - len(body.encode()))
-        self.assertLessEqual(len(body.encode()), 100)
-        rc, out, _ = self._run(["check", "-"], body.encode() + pad)
+        data = fence(good()).encode()
+        rc, out, _ = self._run(["check", "-"], data, cap=len(data))
         self.assertEqual((rc, out), (0, "ok completed\n"))
+        rc, out, _ = self._run(["check", "-"], data, cap=len(data) - 1)
+        self.assertEqual(rc, 1)
 
     def test_stdin_over_cap_json(self):
         rc, out, _ = self._run(["check", "--json", "-"], b"x" * 500)
