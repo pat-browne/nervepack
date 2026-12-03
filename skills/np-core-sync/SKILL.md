@@ -59,6 +59,7 @@ are the only place that ever happens.
    `references/outcomes.md`; quick summary:
    - `up to date` → report and stop.
    - `fast-forwarded N commit(s)` → show what landed (`git log <prev>..HEAD --oneline`); no further action.
+   - A new content skill missing after `up to date`: run `cli.py setup link-skills` (see `references/scope-and-caveats.md`).
    - `local is N ahead` → never push straight to main; branch, push, open a PR.
    - `SKIPPED (dirty)` → show `git status --short`; suggest [[np-core-contribute]] or a stash.
    - `DIVERGED` → surface both sides; ask the user how to resolve, don't auto-resolve.

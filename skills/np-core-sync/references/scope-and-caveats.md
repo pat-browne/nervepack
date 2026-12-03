@@ -46,6 +46,12 @@
   overlay, but only an *engine* fast-forward used to relink. A new overlay skill stayed
   invisible until the engine happened to move for unrelated reasons, while sync
   honestly reported "up to date". A content- or team-layer pull now relinks too.
+- **A run with no fast-forward links nothing.** If a new content skill arrived by some
+  other route, sync will not link it. Run `cli.py setup link-skills`. It links the skill
+  into `~/.claude/skills` and regenerates both INDEX.md files.
+- **A content checkout that is ahead of origin can never fast-forward.** Unpushed cron
+  commits cause this, and merged content PRs then never arrive. The repair recipe is in
+  the content skill `np-kb-git-gotchas`, references/sync-a-checkout-another-session-holds.md.
 
 ## Why this is safe across many session starts before cron runs
 
