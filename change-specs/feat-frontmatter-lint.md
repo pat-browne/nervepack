@@ -35,7 +35,7 @@ Five pages under `wiki/` have no frontmatter at all. Twelve references lack the 
 
 1. Prose only, as today. Good, because it costs nothing. Bad, because drift stays invisible.
 2. A registry plus an advisory lint. Good, because it makes drift countable and changes no write path. Bad, because it does not stop a bad page.
-3. A hook or CI gate that blocks bad pages. Good, because it stops drift at the source. Bad, because 6 pages and 12 references fail today. A new gate ships advisory first.
+3. A hook or CI gate that blocks bad pages. Good, because it stops drift at the source. Bad, because 5 pages and 12 references fail today. A new gate ships advisory first.
 
 ## Decision
 
