@@ -73,6 +73,8 @@ pinning version + scope, co-located with its synthesis page. Lives in the **cont
 overlay**, not the engine. (Sources are a conceptual layer that physically resides
 *inside* the wiki layer — there is no separate top-level `sources/` dir.)
 
+`cli.py lint frontmatter` reports pages whose frontmatter drifts from `engine/setup/frontmatter-keys.json`. It is advisory.
+
 **Assets.** `wiki/topics/<topic>/` + `wiki/concepts/<concept>/` (overlay), the ingest protocol (CLAUDE.md), `log.md`.
 
 **Situational example.** A question about a specific Rust borrow-checker rule recurs.
