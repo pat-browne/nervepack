@@ -51,7 +51,9 @@
   into `~/.claude/skills` and regenerates both INDEX.md files.
 - **A content checkout that is ahead of origin can never fast-forward.** Unpushed cron
   commits cause this, and merged content PRs then never arrive.
-  See [[np-kb-git-gotchas]] for the repair recipe.
+  The repair: commit or set aside local work, run `git merge origin/main` (never rebase,
+  never force), check that no origin lines were lost, then push.
+  See [[np-kb-git-gotchas]] for the full recipe.
 
 ## Why this is safe across many session starts before cron runs
 
