@@ -477,5 +477,39 @@ class TestReviewFixes(Base):
         self.assertEqual(paths, ["wiki/topics/rust/caf\u00e9.md"])
 
 
+class TestRootsFailure(Base):
+    def _run(self, exc, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(fl, "_roots", wraps=fl._roots), \
+             mock.patch("np_content.merge_roots", side_effect=exc), \
+             mock.patch.object(sys, "stdout", out), mock.patch.object(sys, "stderr", err):
+            rc = fl.run(list(args))
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_roots_failure_is_advisory_without_a_traceback(self):
+        for exc in (RuntimeError("boom"), OSError("disk")):
+            rc, out, err = self._run(exc)
+            self.assertEqual(rc, 0)
+            self.assertEqual(err.count("could not resolve content roots"), 1)
+            self.assertNotIn("Traceback", err + out)
+
+    def test_roots_failure_under_strict_exits_one_like_a_bad_registry(self):
+        rc, _, err = self._run(RuntimeError("boom"), "--strict")
+        self.assertEqual(rc, 1)
+        self.assertIn("could not resolve content roots", err)
+
+    def test_roots_failure_keeps_json_valid(self):
+        rc, out, _ = self._run(RuntimeError("boom"), "--json")
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(out)["files"], 0)
+
+    def test_explicit_root_never_calls_merge_roots(self):
+        with mock.patch("np_content.merge_roots", side_effect=AssertionError("called")):
+            out = io.StringIO()
+            with mock.patch.object(sys, "stdout", out):
+                self.assertEqual(fl.run(["--root", self.root]), 0)
+        self.assertIn("0 findings", out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

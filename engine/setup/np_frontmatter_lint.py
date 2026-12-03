@@ -235,8 +235,14 @@ def run(argv):
             msg = "cannot read registry: " + msg
         sys.stderr.write("lint frontmatter: %s\n" % msg)
         return 1 if opts["strict"] else 0
-    total, findings = 0, []
-    for root in _roots(opts["root"]):
+    total, findings, roots_failed = 0, [], False
+    try:
+        roots = _roots(opts["root"])
+    except Exception as exc:  # noqa: BLE001 - an unresolved root must not crash an advisory lint
+        sys.stderr.write("lint frontmatter: could not resolve content roots (%s)\n"
+                         % type(exc).__name__)
+        roots, roots_failed = [], True
+    for root in roots:
         n, found = scan(root, registry)
         total += n
         findings.extend(found)
@@ -258,7 +264,7 @@ def run(argv):
         summary = ", ".join("%s %d" % kv for kv in sorted(counts.items()))
         _emit("%d files, %d findings%s\n"
                          % (total, len(findings), (" (" + summary + ")") if summary else ""))
-    return 1 if (findings and opts["strict"]) else 0
+    return 1 if ((findings or roots_failed) and opts["strict"]) else 0
 
 
 if __name__ == "__main__":
