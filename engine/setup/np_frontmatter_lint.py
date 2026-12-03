@@ -159,7 +159,8 @@ def scan(root, registry):
     real_root = os.path.realpath(root)
     try:
         dirs = wiki_dirs(root)
-    except Exception:  # noqa: BLE001 - a bad manifest must not crash an advisory lint
+    except Exception as exc:  # noqa: BLE001 - a bad manifest must not crash an advisory lint
+        sys.stderr.write("lint frontmatter: layout resolution failed (%s)\n" % type(exc).__name__)
         dirs = []
     if not dirs:
         sys.stderr.write("lint frontmatter: no wiki routes resolved under %s\n" % root)
@@ -196,7 +197,9 @@ def _parse_args(argv):
     i = 0
     while i < len(argv):
         arg = argv[i]
-        if arg in ("--root", "--registry") and i + 1 < len(argv):
+        if arg in ("--root", "--registry"):
+            if i + 1 >= len(argv) or argv[i + 1].startswith("--"):
+                raise ValueError("%s needs a value" % arg)
             opts[arg[2:]] = argv[i + 1]
             i += 2
         elif arg in ("--json", "--strict"):

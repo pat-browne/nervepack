@@ -284,6 +284,21 @@ class TestCli(Base):
         self.assertIn("0 findings", out.getvalue())
 
 
+class TestArgParsing(unittest.TestCase):
+    def test_value_flag_refuses_a_flag_as_its_value(self):
+        with self.assertRaises(ValueError) as cm:
+            fl._parse_args(["--root", "--json"])
+        self.assertIn("--root needs a value", str(cm.exception))
+
+    def test_value_flag_refuses_a_missing_value(self):
+        with self.assertRaises(ValueError) as cm:
+            fl._parse_args(["--registry"])
+        self.assertIn("--registry needs a value", str(cm.exception))
+
+    def test_value_flag_takes_a_plain_value(self):
+        self.assertEqual(fl._parse_args(["--root", "/x", "--json"])["root"], "/x")
+
+
 class TestReviewFixes(Base):
     def test_list_valued_kind_is_one_unknown_kind_and_exit_zero(self):
         _write(self.root, "wiki/topics/rust/rust.md",
