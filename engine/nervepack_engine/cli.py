@@ -68,7 +68,6 @@ import np_bootstrap  # noqa: E402
 import np_dashboard  # noqa: E402
 import np_doctor  # noqa: E402
 import np_frontmatter_lint  # noqa: E402
-import np_worker_report  # noqa: E402
 import np_generate_index  # noqa: E402
 import np_global_config  # noqa: E402
 import np_hook  # noqa: E402
@@ -86,6 +85,7 @@ import np_skill_maintain  # noqa: E402
 import np_suggestion_resolve  # noqa: E402
 import np_sync  # noqa: E402
 import np_toggle  # noqa: E402
+import np_worker_report  # noqa: E402
 
 _HOOKS = {
     "backcapture-sweep": backcapture_sweep.run,
