@@ -50,8 +50,7 @@
 ## Why this is safe across many session starts before cron runs
 
 Because nothing in the auto path ever touches a dirty working tree or
-rewrites local history. Your in-progress edits are inert to the hook. The
-only autopilot action is fast-forward, which is mathematically a no-op for
-divergent state. If the cron and you both edit the same files, the second
-session start sees `DIVERGED`, refuses to merge, and waits for you to
-invoke this skill interactively.
+drops a person's commit. Your in-progress edits are inert to the hook. A
+diverged clean tree is rebased by tier: crons yield to people. Two people's
+edits to one file are never merged by the hook. They go to a pushed `wip/`
+branch and wait for you.

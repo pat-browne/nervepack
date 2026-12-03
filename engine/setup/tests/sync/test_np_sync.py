@@ -286,11 +286,32 @@ class NpSync(unittest.TestCase):
         out = self._run("exit")
         self.assertIn("ahead of origin/main", out)
 
-    def test_diverged(self):
+    def test_diverged_reports_when_resolve_is_off(self):
+        with open(self.conf, "w") as fh:
+            fh.write("sync|shared|runtime|on|interval=86400,resolve=off\n")
         self._advance_remote()
         _git(self.target, "commit", "-q", "--allow-empty", "-m", "local1")
         out = self._run("exit")
         self.assertIn("DIVERGED", out)
+
+    def test_diverged_person_commit_rebases_and_waits_to_push(self):
+        self._advance_remote()
+        _git(self.target, "commit", "-q", "--allow-empty", "-m", "local1")
+        out = self._run("exit")
+        self.assertIn("auto-resolved divergence", out)
+        self.assertIn("1 commit(s) ahead", out)
+        self.assertEqual(_git(self.target, "rev-parse", "HEAD~1").stdout,
+                         _git(self.target, "rev-parse", "origin/main").stdout)
+
+    def test_diverged_cron_commit_rebases_and_pushes(self):
+        self._advance_remote()
+        _git(self.target, "commit", "-q", "--allow-empty", "-m", "evaluator: nightly",
+             "--trailer", "Np-Source: cron:evaluator")
+        out = self._run("exit")
+        self.assertIn("pushed 1 cron commit(s)", out)
+        _git(self.target, "fetch", "-q", "origin")
+        self.assertEqual(_git(self.target, "rev-parse", "HEAD").stdout,
+                         _git(self.target, "rev-parse", "origin/main").stdout)
 
     def test_not_a_git_repo(self):
         _rmtree(os.path.join(self.target, ".git"))   # Windows: git objects are read-only
@@ -346,6 +367,17 @@ class NpSync(unittest.TestCase):
         # never pushed -- the bare remote's main still doesn't know about local_head
         remote_main = _git(self.content_remote, "rev-parse", "main").stdout.strip()
         self.assertNotEqual(local_head, remote_main)
+
+    def test_content_layer_diverged_cron_commit_resolves_and_pushes(self):
+        self._advance_content_remote()
+        _git(self.content_dir, "commit", "-q", "--allow-empty", "-m", "evaluator: run",
+             "--trailer", "Np-Source: cron:evaluator")
+        local_head = _git(self.content_dir, "rev-parse", "HEAD").stdout.strip()
+        _, err = self._run_full("exit", content_dir=self.content_dir)
+        self.assertIn("auto-resolved divergence", err)
+        remote_main = _git(self.content_remote, "rev-parse", "main").stdout.strip()
+        self.assertNotEqual(local_head, remote_main)  # rebased, so a new sha
+        self.assertEqual(_git(self.content_dir, "rev-parse", "HEAD").stdout.strip(), remote_main)
 
     def test_content_layer_unconfigured_is_a_silent_noop(self):
         # No NP_CONTENT_DIR, no config file -- content_is_explicit() is False, so

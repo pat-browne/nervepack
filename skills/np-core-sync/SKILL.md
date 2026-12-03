@@ -8,9 +8,10 @@ description: Sync ~/Code/nervepack with origin/main, fast-forward only, never re
 ## Behavior contract
 
 The underlying command (`cli.py sync`, engine/nervepack_engine/np_sync.py) is intentionally
-*defensive*: it never modifies a dirty working tree, never autostashes, and
-never rebases — for the engine AND for every content layer it touches. Every
-run produces one of five ENGINE outcomes, written to `~/.cache/np-core-sync-status`:
+*defensive*: it never modifies a dirty working tree and never autostashes.
+It rebases only a clean, diverged engine or personal overlay, by tier, and
+never drops a person's commit. Team layers stay ff-only. Each engine outcome
+is written to `~/.cache/np-core-sync-status`:
 
 | Outcome | Meaning | What this skill does |
 |---|---|---|
@@ -18,7 +19,9 @@ run produces one of five ENGINE outcomes, written to `~/.cache/np-core-sync-stat
 | `fast-forwarded N commit(s)` | safe pull happened | report what changed |
 | `local is N ahead of origin/main` | unpushed local commits | offer to open a PR (see below) |
 | `SKIPPED (dirty)` | uncommitted edits block sync | surface diff, suggest commit/stash |
-| `DIVERGED` | local and remote both have unique commits | surface both sides, ask user how to resolve |
+| `auto-resolved divergence (tiers …)` | sync rebased local commits by tier | report it, and push or PR any person's commits left ahead |
+| `parked local commits on wip/…` | a person-vs-person conflict | show the wip branch diff, ask how to merge it |
+| `DIVERGED` | `sync.resolve=off`, or the resolver refused | surface both sides, ask user how to resolve |
 
 The personal content overlay and team layers get the same ff-only treatment,
 and every sync validates each layer's `.nervepack/layout.json` manifest —
@@ -61,7 +64,9 @@ are the only place that ever happens.
    - `fast-forwarded N commit(s)` → show what landed (`git log <prev>..HEAD --oneline`); no further action.
    - `local is N ahead` → never push straight to main; branch, push, open a PR.
    - `SKIPPED (dirty)` → show `git status --short`; suggest [[np-core-contribute]] or a stash.
-   - `DIVERGED` → surface both sides; ask the user how to resolve, don't auto-resolve.
+   - `auto-resolved` → report the tiers used. Commits left ahead follow the ahead case.
+   - `parked` → diff the `wip/` branch against main and ask how to merge it.
+   - `DIVERGED` → surface both sides and ask the user how to resolve.
 
 ## What this skill does NOT do / why it's safe
 
