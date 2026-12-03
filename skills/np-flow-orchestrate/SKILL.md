@@ -24,6 +24,8 @@ Then, for each chosen ticket:
    open it at once with `open_session_in` target `split`, so the user sees it.
 2. The brief tells the child to run the repo's plan/work entry point in its own
    worktree: [[np-flow-develop]], or the repo's own factory when it has one.
+   Each PR it opens starts the review-bot ([[np-kb-pr-review-bot]]), and the
+   child monitors and answers that PR until it merges.
 3. Paste the prime and capture blocks from `np-core-dispatch`
    references/nervepack-context.md into every brief. Each child recalls related
    nervepack context first and captures at each milestone.
