@@ -292,6 +292,8 @@ def maintain():
     # One machine splits. Two splitting the same skill diverge every checkout.
     if not np_sync_resolve.owns_job("skills"):
         _log("not the skills owner; detected: %s" % " ".join(cands))
+        print("np-skill-maintain: skills.owner names another machine, "
+              "so splits skip here", file=sys.stderr)
         return "detected %d, another machine owns skill splits" % len(cands)
 
     prompt_file = os.path.join(_NP, "agents", "np-flow-skill-maintain.md")

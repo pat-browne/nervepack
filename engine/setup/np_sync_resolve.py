@@ -110,7 +110,8 @@ def _park(repo, base):
     if _git(repo, "branch", branch, "HEAD")[0] != 0:
         return None, False
     pushed = _git(repo, "push", "-q", "origin", "%s:refs/heads/%s" % (branch, branch))[0] == 0
-    _git(repo, "reset", "-q", "--hard", base)
+    if _git(repo, "reset", "-q", "--hard", base)[0] != 0:
+        return None, pushed  # commits are safe on the branch, main is not reset
     return branch, pushed
 
 
@@ -159,7 +160,13 @@ def resolve_diverged(repo, base="origin/main"):
                                   branch=branch, pushed=pushed,
                                   why="tier %d conflict in %s" % (tier, f))
                     return result
-            _git(repo, "add", "-A", "--", *files)
+            if _git(repo, "add", "-A", "--", *files)[0] != 0:
+                _git(repo, "rebase", "--abort")
+                branch, pushed = _park(repo, base)
+                result.update(outcome="parked" if branch else "refused",
+                              branch=branch, pushed=pushed,
+                              why="could not stage %s" % ", ".join(files))
+                return result
             if _git(repo, "diff", "--cached", "--quiet")[0] == 0:
                 rc, _, err = _git(repo, *env, "rebase", "--skip")
             else:
