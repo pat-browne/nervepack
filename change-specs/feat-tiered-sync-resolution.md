@@ -13,7 +13,7 @@ blast_radius:
   - .gitattributes
   - docs/ARCHITECTURE.md
   - skills/np-core-sync/**
-  - change-specs/tiered-sync-resolution.md
+  - change-specs/feat-tiered-sync-resolution.md
 ---
 
 # 0128: Tiered, machine-aware sync resolution

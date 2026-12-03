@@ -44,6 +44,10 @@ class Tiers(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         os.environ["NP_MACHINE"] = "box-a"
+        # The resolver's own git calls need an identity. CI has none.
+        for k, v in (("GIT_AUTHOR_NAME", "t"), ("GIT_AUTHOR_EMAIL", "t@t"),
+                     ("GIT_COMMITTER_NAME", "t"), ("GIT_COMMITTER_EMAIL", "t@t")):
+            os.environ[k] = v
         self.remote = os.path.join(self.tmp, "remote.git")
         _git(self.tmp, "init", "-q", "--bare", "-b", "main", self.remote)
         self.other = os.path.join(self.tmp, "other")
@@ -153,6 +157,19 @@ class Tiers(unittest.TestCase):
     def test_legacy_commits_are_not_pushed(self):
         _commit(self.repo, "x", "1", "evaluator: nightly")
         self.assertFalse(np_sync_resolve.all_cron(self.repo, "origin/main..HEAD"))
+
+    def test_rebase_failure_parks_and_keeps_commits(self):
+        self._diverge("other.md", "origin\n", None, "local\n", None)
+        local_head = _git(self.repo, "rev-parse", "HEAD").stdout.strip()
+        for k in ("GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"):
+            os.environ.pop(k, None)
+        os.environ["GIT_CONFIG_GLOBAL"] = os.devnull
+        self.addCleanup(os.environ.pop, "GIT_CONFIG_GLOBAL", None)
+        _git(self.repo, "config", "--unset", "user.name")
+        res = np_sync_resolve.resolve_diverged(self.repo)
+        self.assertNotEqual(res["outcome"], "resolved")
+        kept = res["branch"] or "HEAD"
+        self.assertEqual(_git(self.repo, "rev-parse", kept).stdout.strip(), local_head)
 
     def test_pick_side_table(self):
         self.assertEqual(np_sync_resolve.pick_side("cron", "cron", 5, 5), "origin")

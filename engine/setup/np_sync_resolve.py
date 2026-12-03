@@ -1,4 +1,4 @@
-"""Tiered, machine-aware resolution of a diverged checkout. See change-specs/tiered-sync-resolution.md."""
+"""Tiered, machine-aware resolution of a diverged checkout. See change-specs/feat-tiered-sync-resolution.md."""
 
 import os
 import re

@@ -45,7 +45,7 @@ step based on intent:
   `git stash pop`
 
 ### `auto-resolved divergence` and `parked`
-Sync resolved a divergence by tier (change-specs/tiered-sync-resolution.md).
+Sync resolved a divergence by tier (change-specs/feat-tiered-sync-resolution.md).
 An `auto-resolved` line needs no action unless commits are left ahead.
 A `parked` line names a `wip/<machine>-<stamp>` branch. Diff it against main
 and ask the user how to fold it back.

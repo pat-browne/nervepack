@@ -97,6 +97,8 @@ class NpSync(unittest.TestCase):
               content_dir=None):
         env = dict(os.environ)
         env["HOME"] = self.home
+        env.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
+                   GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
         env["NP_TOGGLES_CONF"] = self.conf
         env["NP_TOGGLES_LOCAL"] = self.local
         env["NP_SYNC_TARGET"] = target or self.target
