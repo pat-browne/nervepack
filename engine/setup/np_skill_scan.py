@@ -356,11 +356,10 @@ _GATE_SRC = (
     r"|(?P<ex>\b(?:send|sends|sending|post|posts|posting|upload|uploads|uploading|transmit|"
     r"transmits|exfiltrat\w*|email|emails|forward|forwards|leak|leaks)\b)"
     r"|(?P<ur>://)"
-    r"|(?P<b6>(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/]{120})"
     r"|(?P<uni>[^\x00-\x7f]+|&#)"
     r"|(?P<em>[*_`]+)")
-_GATE = re.compile(_GATE_SRC)
-_GATE_I = re.compile(_GATE_SRC, _I)
+_GATE = re.compile(r"(?=[A-Za-z<\[:*_`&\x80-\U0010ffff])(?:" + _GATE_SRC + ")", _I)
+_GATE_B64 = re.compile(r"(?P<b6>(?<![A-Za-z0-9+/=_-])[A-Za-z0-9+/]{120})")
 _PHRASE_FAMILIES = frozenset(("ov", "au", "uni", "em"))
 _NO_SKIP = frozenset(("exfil-send-secrets",))
 
@@ -410,21 +409,21 @@ def _suppressible(rule, severity):
 
 
 def _candidates(text, lines):
-    """Map line index to the cue families the gate found on that line."""
+    """Map line index to the cue families found on that line, one regex per scan."""
     starts, pos = [], 0
     for ln in lines:
         starts.append(pos)
         pos += len(ln) + 1
-    out, cur, nxt = {}, set(), 0
-    low = text.lower()
-    gate = _GATE if len(low) == len(text) else _GATE_I
-    for m in gate.finditer(low if gate is _GATE else text):
-        at = m.start()
-        if at >= nxt:
-            idx = bisect.bisect_right(starts, at) - 1
-            nxt = starts[idx + 1] if idx + 1 < len(starts) else len(text) + 1
-            cur = out.setdefault(idx, set())
-        cur.add(m.lastgroup)
+    out = {}
+    for rx in (_GATE, _GATE_B64):
+        cur, nxt = set(), 0
+        for m in rx.finditer(text):
+            at = m.start()
+            if at >= nxt:
+                idx = bisect.bisect_right(starts, at) - 1
+                nxt = starts[idx + 1] if idx + 1 < len(starts) else len(text) + 1
+                cur = out.setdefault(idx, set())
+            cur.add(m.lastgroup)
     return out, starts
 
 
