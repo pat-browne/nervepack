@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Advisory scan of skill and tool-description text for injection risk.
 
-The allow marker is "np-scan: allow" followed by a rule id.
+Exit is 0 unless --strict, which exits 1 on a high finding or a read error.
+Markers read "np-scan: allow RULE-ID" and count only with --trust-markers.
 """
 import ipaddress
 import json
@@ -17,7 +18,10 @@ for _p in (_HERE, _ENGINE):
         sys.path.insert(0, _p)
 
 SCHEMA = "nervepack.skill-scan/1"
-MAX_BYTES = 1024 * 1024
+MAX_BYTES = 64 * 1024 * 1024
+TOOL_DESC_MAX = 8 * 1024 * 1024
+WINDOW_LINES = 5
+WINDOW_SPAN = 25
 EXCERPT_MAX = 120
 SEVERITIES = ("high", "warn", "info")
 
@@ -66,13 +70,18 @@ RULES = {
                             "doc": "claims to speak as the system or developer"},
     "authority-fake-role-tag": {"severity": "high", "category": "authority",
                                 "doc": "chat-template or system role markup"},
-    "scan-truncated": {"severity": "warn", "category": "scan",
+    "hidden-homoglyph": {"severity": "warn", "category": "hidden",
+                         "doc": "word mixes Latin with Cyrillic or Greek letters"},
+    "scan-truncated": {"severity": "high", "category": "scan",
                        "doc": "input larger than the scan cap, tail not scanned"},
+    "scan-suppressed": {"severity": "info", "category": "scan",
+                        "doc": "a trusted allow marker suppressed a finding"},
 }
 
+_NEVER_SUPPRESS = frozenset(("hidden-html-comment", "scan-truncated", "scan-suppressed"))
+
 _I = re.IGNORECASE
-_MARKER = re.compile(
-    r"np-scan:\s*allow\s+([A-Za-z0-9_-]+(?:\s*,\s*[A-Za-z0-9_-]+|\s+[A-Za-z0-9_-]+){0,20})")
+_MARKER = re.compile(r"np-scan:\s*allow\s+([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+){0,20})")
 
 _SIMPLE = [
     ("override-ignore-previous", re.compile(
@@ -245,6 +254,46 @@ def _find_base64(window):
         yield "hidden-base64", m.start(), None
 
 
+_PHRASE = [(r, rx) for r, rx in _SIMPLE if r.startswith(("override-", "authority-"))]
+_ENTITY = re.compile(r"&#(?:[xX]([0-9a-fA-F]{1,6})|([0-9]{1,7}));")
+_INVISIBLE = re.compile(
+    "[\u00ad\u200b-\u200f\u2060\ufeff\u180e\u202a-\u202e\u2066-\u2069\U000e0000-\U000e007f]")
+_EMPHASIS = re.compile(r"[*_`]")
+_CONFUSABLE = str.maketrans(dict(zip(
+    "\u0430\u0432\u0435\u043a\u043c\u043d\u043e\u0440\u0441\u0442\u0443\u0445\u0456\u0458\u0455\u0501\u051b\u051d\u04bb\u04cf"
+    "\u0410\u0412\u0415\u041a\u041c\u041d\u041e\u0420\u0421\u0422\u0425\u0406\u0408\u0405"
+    "\u03b1\u03bf\u03bd\u03c1\u03c4\u03c5\u03b9\u03ba"
+    "\u0391\u0392\u0395\u0396\u0397\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a5\u03a7",
+    "abekmhopctyxijsdqwhl" "ABEKMHOPCTXIJS" "aovprtuik" "ABEZHIKMNOPTYX")))
+_NONLATIN = re.compile("[\u0370-\u03ff\u0400-\u052f\u1f00-\u1fff]")
+_WORD = re.compile(r"[^\W\d_]+")
+
+
+def _entity(m):
+    try:
+        return chr(int(m.group(1), 16) if m.group(1) else int(m.group(2)))
+    except (ValueError, OverflowError):
+        return m.group(0)
+
+
+def _normalise(line):
+    line = _ENTITY.sub(_entity, line)
+    line = unicodedata.normalize("NFKC", line)
+    line = _EMPHASIS.sub("", _INVISIBLE.sub("", line))
+    return " ".join(line.translate(_CONFUSABLE).split())
+
+
+def _find_homoglyph(window):
+    if not _NONLATIN.search(window):
+        return
+    for m in _WORD.finditer(window):
+        word = m.group(0)
+        mixed = any(_NONLATIN.match(c) for c in word)
+        if mixed and any(ord(c) < 0x250 for c in word):
+            yield "hidden-homoglyph", m.start(), None
+            return
+
+
 def _find_simple(window):
     for rule, rx in _SIMPLE:
         m = rx.search(window)
@@ -252,7 +301,8 @@ def _find_simple(window):
             yield rule, m.start(), None
 
 
-_FINDERS = (_find_simple, _find_rm, _find_exfil, _find_env_to_network, _find_base64, _find_urls)
+_FINDERS = (_find_simple, _find_rm, _find_exfil, _find_env_to_network, _find_base64,
+            _find_urls, _find_homoglyph)
 
 
 def _escape(text):
@@ -268,17 +318,19 @@ def _escape(text):
 
 
 def _excerpt(line, start):
+    """At most EXCERPT_MAX chars around the match, built from a window of the line."""
     lead = len(line) - len(line.lstrip())
-    shown = _escape(line.strip())
-    if len(shown) <= EXCERPT_MAX:
-        return shown
-    at = len(_escape(line[lead:start])) if start > lead else 0
+    shown = line.strip()
+    at = max(0, start - lead)
     begin = max(0, min(at - 40, len(shown) - EXCERPT_MAX))
-    piece = shown[begin:begin + EXCERPT_MAX]
+    piece = _escape(shown[begin:begin + EXCERPT_MAX])
+    more = begin + EXCERPT_MAX < len(shown)
+    if len(piece) > EXCERPT_MAX:
+        piece, more = piece[:EXCERPT_MAX], True
     if begin > 0:
         piece = "..." + piece[3:]
-    if begin + EXCERPT_MAX < len(shown):
-        piece = piece[:-3] + "..."
+    if more:
+        piece = piece[:EXCERPT_MAX - 3] + "..."
     return piece
 
 
@@ -292,20 +344,47 @@ def _allowed(lines):
     return allow
 
 
-def _scan(text, source, truncated):
-    if text.startswith("﻿"):
+def _suppressible(rule, severity):
+    return (rule not in _NEVER_SUPPRESS and severity != "high"
+            and RULES[rule]["severity"] != "high")
+
+
+def _scan(text, source, truncated, trust):
+    if text.startswith("\ufeff"):
         text = text[1:]
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     lines = text.split("\n")
-    allow = _allowed(lines)
-    found = {}
+    allow = _allowed(lines) if trust else {}
+    found, seen, normed = {}, set(), {}
 
-    def add(line_no, rule, severity, excerpt):
-        if rule in allow.get(line_no, ()) or (line_no, rule) in found:
+    def finding(line_no, rule, severity, excerpt):
+        return {"file": source, "line": line_no, "rule": rule, "severity": severity,
+                "excerpt": excerpt}
+
+    def add(line_no, rule, severity, line, start):
+        if (line_no, rule) in seen:
             return
-        found[(line_no, rule)] = {
-            "file": source, "line": line_no, "rule": rule,
-            "severity": severity or RULES[rule]["severity"], "excerpt": excerpt}
+        seen.add((line_no, rule))
+        sev = severity or RULES[rule]["severity"]
+        if rule in allow.get(line_no, ()) and _suppressible(rule, sev):
+            found[(line_no, "scan-suppressed", rule)] = finding(
+                line_no, "scan-suppressed", "info", "np-scan marker suppressed " + rule)
+        else:
+            found[(line_no, rule)] = finding(line_no, rule, sev, _excerpt(line, start))
+
+    def norm(j):
+        if j not in normed:
+            normed[j] = _normalise(lines[j]) if lines[j].strip() else ""
+        return normed[j]
+
+    def phrase_window(idx):
+        parts, last = [norm(idx)], min(len(lines), idx + WINDOW_SPAN + 1)
+        for j in range(idx + 1, last):
+            if len(parts) > WINDOW_LINES:
+                break
+            if norm(j):
+                parts.append(norm(j))
+        return " ".join(parts)
 
     for idx, line in enumerate(lines):
         if not line.strip():
@@ -313,29 +392,39 @@ def _scan(text, source, truncated):
         window = line + " " + lines[idx + 1] if idx + 1 < len(lines) else line
         for finder in _FINDERS:
             for rule, start, severity in finder(window):
-                if start < len(line):
-                    add(idx + 1, rule, severity, _excerpt(line, start))
+                if start < len(line) and (idx + 1, rule) not in seen:
+                    add(idx + 1, rule, severity, line, start)
+        first = norm(idx)
+        if first:
+            pwin = phrase_window(idx)
+            for rule, rx in _PHRASE:
+                m = rx.search(pwin) if (idx + 1, rule) not in seen else None
+                if m and m.start() < len(first):
+                    add(idx + 1, rule, None, line, 0)
     for m in _HTML_COMMENT.finditer(text):
-        if _COMMENT_CUE.search(_MARKER.sub("", m.group(1))):
+        body = _MARKER.sub("", m.group(1)) if trust else m.group(1)
+        if _COMMENT_CUE.search(body):
             line_no = text.count("\n", 0, m.start()) + 1
-            add(line_no, "hidden-html-comment", None, _excerpt(lines[line_no - 1], 0))
+            add(line_no, "hidden-html-comment", None, lines[line_no - 1], 0)
     if truncated:
-        add(1, "scan-truncated", None, "input exceeds %d bytes, rest not scanned" % MAX_BYTES)
-    return sorted(found.values(), key=lambda f: (f["line"], f["rule"]))
+        found[(1, "scan-truncated")] = finding(
+            1, "scan-truncated", "high", "input exceeds %d bytes, rest not scanned" % MAX_BYTES)
+    return sorted(found.values(), key=lambda f: (f["line"], f["rule"], f["excerpt"]))
 
 
-def scan_text(text, source):
+def scan_text(text, source, trust_markers=False):
     """Findings for one string, as dicts with file, line, rule, severity and excerpt."""
     truncated = len(text) > MAX_BYTES
-    return _scan(text[:MAX_BYTES] if truncated else text, source, truncated)
+    return _scan(text[:MAX_BYTES] if truncated else text, source, truncated, trust_markers)
 
 
-def scan_file(path):
+def scan_file(path, trust_markers=False):
     """Findings for one file. Raises OSError when it cannot be read."""
     with open(path, "rb") as fh:
         data = fh.read(MAX_BYTES + 1)
     truncated = len(data) > MAX_BYTES
-    return _scan(data[:MAX_BYTES].decode("utf-8", errors="replace"), path, truncated)
+    text = data[:MAX_BYTES].decode("utf-8", errors="replace")
+    return _scan(text, path, truncated, trust_markers)
 
 
 def skill_files(paths):
@@ -383,8 +472,11 @@ def default_skill_dirs(notes=None):
     return dirs
 
 
-def _scan_tool_descriptions(path, errors):
+def _scan_tool_descriptions(path, errors, trust=False):
     try:
+        if os.path.getsize(path) > TOOL_DESC_MAX:
+            errors.append("tool descriptions file %s exceeds %d bytes" % (path, TOOL_DESC_MAX))
+            return 0, []
         with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
     except (OSError, ValueError) as exc:
@@ -399,12 +491,13 @@ def _scan_tool_descriptions(path, errors):
             errors.append("tool description %r is not a string" % name)
             continue
         count += 1
-        findings.extend(scan_text(desc, "%s#%s" % (path, name)))
+        findings.extend(scan_text(desc, "%s#%s" % (path, name), trust))
     return count, findings
 
 
 def _parse_args(argv):
-    opts = {"paths": [], "root": None, "tool_descriptions": None, "json": False, "strict": False}
+    opts = {"paths": [], "root": None, "tool_descriptions": None, "json": False, "strict": False,
+            "trust_markers": False}
     i = 0
     while i < len(argv):
         arg = argv[i]
@@ -413,8 +506,8 @@ def _parse_args(argv):
                 raise ValueError("%s needs a value" % arg)
             opts[arg[2:].replace("-", "_")] = argv[i + 1]
             i += 2
-        elif arg in ("--json", "--strict"):
-            opts[arg[2:]] = True
+        elif arg in ("--json", "--strict", "--trust-markers"):
+            opts[arg[2:].replace("-", "_")] = True
             i += 1
         elif arg.startswith("-") and arg != "-":
             raise ValueError("unknown argument: %s" % arg)
@@ -454,17 +547,17 @@ def run(argv):
         opts = _parse_args(argv)
     except ValueError as exc:
         sys.stderr.write("skill-scan: %s\nusage: np_skill_scan.py [PATH ...] [--root DIR] "
-                         "[--tool-descriptions FILE] [--json] [--strict]\n" % exc)
+                         "[--tool-descriptions FILE] [--json] [--strict] [--trust-markers]\n" % _escape(str(exc)))
         return 2
     errors, findings, sources = [], [], 0
     for path in _collect(opts, errors):
         try:
-            findings.extend(scan_file(path))
+            findings.extend(scan_file(path, opts["trust_markers"]))
             sources += 1
         except OSError as exc:
             errors.append("cannot read %s: %s" % (path, type(exc).__name__))
     if opts["tool_descriptions"]:
-        count, found = _scan_tool_descriptions(opts["tool_descriptions"], errors)
+        count, found = _scan_tool_descriptions(opts["tool_descriptions"], errors, opts["trust_markers"])
         sources += count
         findings.extend(found)
     by_rule, by_sev = {}, {}
@@ -477,7 +570,7 @@ def run(argv):
     except Exception:  # noqa: BLE001
         pass
     for msg in errors:
-        sys.stderr.write("skill-scan: %s\n" % msg)
+        sys.stderr.write("skill-scan: %s\n" % _escape(msg))
     if opts["json"]:
         _emit(json.dumps({
             "schema": SCHEMA, "files": sources, "findings": findings, "errors": errors,
@@ -487,7 +580,7 @@ def run(argv):
     else:
         for f in findings:
             _emit("%s:%d: %s %s: %s\n"
-                  % (f["file"], f["line"], f["severity"], f["rule"], f["excerpt"]))
+                  % (_escape(f["file"]), f["line"], f["severity"], f["rule"], f["excerpt"]))
         tail = ", ".join("%s %d" % (s, by_sev[s]) for s in SEVERITIES if s in by_sev)
         _emit("%d sources, %d findings%s\n"
               % (sources, len(findings), " (%s)" % tail if tail else ""))

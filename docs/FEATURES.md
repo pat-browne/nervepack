@@ -54,7 +54,7 @@ actually *invoke* them.
 **Assets.** `skills/`, `np_link_skills.py` (`cli.py setup link-skills`), `np_generate_index.py` (`cli.py setup generate-index`), `INDEX.md`,
 `.claude-plugin/plugin.json`. Toggle: `skills`.
 
-`python3 engine/setup/np_skill_scan.py` scans `SKILL.md` files and MCP tool descriptions for injection and supply-chain risk. It is advisory. Add `np-scan: allow <rule-id>` on or above a line to silence one rule there.
+`python3 engine/setup/np_skill_scan.py` scans `SKILL.md` files and MCP tool descriptions for injection and supply-chain risk. It is advisory. With `--trust-markers`, `np-scan: allow <ids>` on or above a line silences those rules there. Markers never silence a `high` finding.
 
 **Situational example.** You decide a project's buttons should use the warm-light
 token set. Instead of re-picking colors, the SessionStart directive routes you to
