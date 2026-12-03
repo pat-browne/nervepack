@@ -406,7 +406,7 @@ def _engine_sync(target, status_file):
     if np_toggle.param("sync.resolve", "on") == "on":
         res = np_sync_resolve.resolve_diverged(target)
         if res["outcome"] != "refused":
-            if res["outcome"] == "resolved":
+            if res["outcome"] in ("resolved", "parked"):  # both move HEAD
                 _post_ff_steps(target)
             note = np_sync_resolve.describe(res)
             ahead = _count(target, "origin/main..HEAD")
