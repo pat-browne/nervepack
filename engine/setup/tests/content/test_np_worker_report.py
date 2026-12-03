@@ -554,6 +554,49 @@ class Cli(unittest.TestCase):
         self.assertIn("caf", out)
 
 
+class CliPy(unittest.TestCase):
+    """The module through `cli.py lint worker-report`."""
+
+    CLI = os.path.join(SETUP, "..", "nervepack_engine", "cli.py")
+
+    def cli(self, *args, stdin=None):
+        return subprocess.run([sys.executable, self.CLI, "lint", "worker-report"] + list(args),
+                              input=stdin, capture_output=True, timeout=60)
+
+    def test_check_ok(self):
+        r = self.cli("check", "-", stdin=fence(good()).encode())
+        self.assertEqual((r.returncode, r.stdout.decode()), (0, "ok completed\n"))
+
+    def test_check_json_passes_through(self):
+        r = self.cli("check", "--json", "-", stdin=fence(good(state="input-required")).encode())
+        self.assertEqual(r.returncode, 1)
+        data = json.loads(r.stdout)
+        self.assertEqual((data["valid"], data["state"]), (False, "input-required"))
+
+    def test_check_file_argument(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "r.md")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(fence(good(state="failed")))
+            r = self.cli("check", path)
+        self.assertEqual(r.stdout.decode(), "ok failed\n")
+
+    def test_template(self):
+        r = self.cli("template")
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(r.stdout.decode(), wr.render(wr.template()))
+
+    def test_missing_args_exit_2(self):
+        self.assertEqual(self.cli().returncode, 2)
+        self.assertEqual(self.cli("check").returncode, 2)
+
+    def test_unknown_lint_subcommand_still_refused(self):
+        r = subprocess.run([sys.executable, self.CLI, "lint", "bogus"],
+                           capture_output=True, timeout=60)
+        self.assertEqual(r.returncode, 2)
+
+
 class EmitGuard(unittest.TestCase):
     def test_unencodable_text_is_escaped(self):
         buf = io.BytesIO()

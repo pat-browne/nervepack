@@ -1,15 +1,19 @@
 ---
-id: 0128
+id: 0130
 status: proposed
 date: 2026-12-03
 tier: normal
 blast_radius:
   - engine/setup/np_worker_report.py
   - engine/setup/tests/content/test_np_worker_report.py
+  - engine/setup/tests/nervepack_engine/test_cli.py
+  - engine/nervepack_engine/cli.py
+  - docs/ARCHITECTURE.md
+  - docs/FEATURES.md
   - change-specs/feat-worker-report.md
 ---
 
-# 0128: typed worker report block
+# 0130: typed worker report block
 
 ## Context and problem statement
 
@@ -36,7 +40,7 @@ names keeps the shape portable.
 We will add `engine/setup/np_worker_report.py`, a stdlib-only module. A worker
 report ends with one fenced block, info string `nervepack-report`, holding JSON
 with schema tag `nervepack.worker-report/1`. The module extracts the last such
-block, validates it, and renders it. A CLI offers `check` and `template`.
+block, validates it, and renders it. The CLI is `cli.py lint worker-report check FILE|- [--json]` and `cli.py lint worker-report template`.
 
 Chosen option: "A fenced JSON block with A2A names", because it is the only option
 that is both machine-checked and standard-shaped without a new dependency.
@@ -59,7 +63,6 @@ that is both machine-checked and standard-shaped without a new dependency.
 
 ## Non-goals
 
-- No wiring into `engine/nervepack_engine/cli.py`. A pending PR edits that file.
 - No JSON skill index. That is a later change.
 - No check that `needs` is empty outside input-required and auth-required.
   Extra context there is harmless.

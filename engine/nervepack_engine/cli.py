@@ -68,6 +68,7 @@ import np_bootstrap  # noqa: E402
 import np_dashboard  # noqa: E402
 import np_doctor  # noqa: E402
 import np_frontmatter_lint  # noqa: E402
+import np_worker_report  # noqa: E402
 import np_generate_index  # noqa: E402
 import np_global_config  # noqa: E402
 import np_hook  # noqa: E402
@@ -404,10 +405,14 @@ def main(argv=None):
 
     if argv[0] == "lint":
         # Advisory report: exit 0 unless --strict. A bad subcommand is a typo, so exit 2.
-        if argv[1:2] != ["frontmatter"]:
+        runners = {"frontmatter": np_frontmatter_lint.run,
+                   "worker-report": np_worker_report.run}
+        if argv[1:2] and argv[1] in runners:
+            runner = runners[argv[1]]
+        else:
             return _unknown("lint check", " ".join(argv[1:2]) or "(none)")
         try:
-            return np_frontmatter_lint.run(argv[2:])
+            return runner(argv[2:])
         except Exception as exc:
             _bail("lint", "unhandled exception: %r" % exc)
             return 1
