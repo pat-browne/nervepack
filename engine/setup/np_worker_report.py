@@ -281,7 +281,12 @@ def run(argv):
     try:
         return _run(argv)
     except Exception as exc:  # noqa: BLE001 - last resort, never a traceback
-        sys.stderr.write("worker-report: internal error (%s)\n" % type(exc).__name__)
+        name = type(exc).__name__
+        sys.stderr.write("worker-report: internal error (%s)\n" % name)
+        if "--json" in argv:
+            _emit(json.dumps({"schema": SCHEMA, "valid": False,
+                              "errors": ["internal error (%s)" % name],
+                              "state": None}) + "\n")
         return 1
 
 

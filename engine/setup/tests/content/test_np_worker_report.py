@@ -36,6 +36,11 @@ def fence(obj, info="nervepack-report"):
     return "```%s\n%s\n```\n" % (info, json.dumps(obj))
 
 
+def text(proc):
+    """Child stdout as text with Windows line endings folded to newlines."""
+    return proc.stdout.decode("utf-8").replace("\r\n", "\n")
+
+
 def run_cli(args, stdin=None, env=None):
     e = dict(os.environ)
     e.update(env or {})
@@ -457,35 +462,35 @@ class Cli(unittest.TestCase):
     def test_check_ok_stdin(self):
         r = run_cli(["check", "-"], stdin=("prose\n" + fence(good())).encode())
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stdout.decode(), "ok completed\n")
+        self.assertEqual(text(r), "ok completed\n")
 
     def test_check_ok_file(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "report.md")
-            with open(p, "w", encoding="utf-8") as fh:
+            with open(p, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(fence(good(state="failed")))
             r = run_cli(["check", p])
         self.assertEqual(r.returncode, 0)
-        self.assertEqual(r.stdout.decode(), "ok failed\n")
+        self.assertEqual(text(r), "ok failed\n")
 
     def test_check_errors_exit_1(self):
         bad = good(state="input-required")
         r = run_cli(["check", "-"], stdin=fence(bad).encode())
         self.assertEqual(r.returncode, 1)
-        out = r.stdout.decode()
+        out = text(r)
         self.assertIn("needs", out)
         self.assertNotIn("ok", out.split()[0:1])
 
     def test_check_no_block_exit_1(self):
         r = run_cli(["check", "-"], stdin=b"no block here\n")
         self.assertEqual(r.returncode, 1)
-        self.assertIn("no nervepack-report block", r.stdout.decode())
+        self.assertIn("no nervepack-report block", text(r))
 
     def test_check_bad_json_exit_1(self):
         r = run_cli(["check", "-"], stdin=b"```nervepack-report\n{x\n```\n")
         self.assertEqual(r.returncode, 1)
-        self.assertIn("not valid JSON", r.stdout.decode())
+        self.assertIn("not valid JSON", text(r))
 
     def test_json_valid(self):
         r = run_cli(["check", "--json", "-"], stdin=fence(good()).encode())
@@ -519,7 +524,7 @@ class Cli(unittest.TestCase):
     def test_template_cli(self):
         r = run_cli(["template"])
         self.assertEqual(r.returncode, 0)
-        out = r.stdout.decode()
+        out = text(r)
         self.assertEqual(out, wr.render(wr.template()))
         self.assertEqual(wr.validate(wr.extract(out)), [])
 
@@ -542,7 +547,7 @@ class Cli(unittest.TestCase):
     def test_non_utf8_input_does_not_crash(self):
         r = run_cli(["check", "-"], stdin=b"\xff\xfe prose\n" + fence(good()).encode())
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stdout.decode(), "ok completed\n")
+        self.assertEqual(text(r), "ok completed\n")
 
     def test_non_utf8_stdout_does_not_crash(self):
         bad = good(state="café ✓")
@@ -550,7 +555,7 @@ class Cli(unittest.TestCase):
                     env={"PYTHONIOENCODING": "ascii"})
         self.assertEqual(r.returncode, 1, r.stderr)
         self.assertEqual(r.stderr, b"")
-        out = r.stdout.decode("utf-8")
+        out = text(r)
         self.assertIn("caf", out)
 
 
@@ -565,7 +570,7 @@ class CliPy(unittest.TestCase):
 
     def test_check_ok(self):
         r = self.cli("check", "-", stdin=fence(good()).encode())
-        self.assertEqual((r.returncode, r.stdout.decode()), (0, "ok completed\n"))
+        self.assertEqual((r.returncode, text(r)), (0, "ok completed\n"))
 
     def test_check_json_passes_through(self):
         r = self.cli("check", "--json", "-", stdin=fence(good(state="input-required")).encode())
@@ -577,15 +582,15 @@ class CliPy(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "r.md")
-            with open(path, "w", encoding="utf-8") as fh:
+            with open(path, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(fence(good(state="failed")))
             r = self.cli("check", path)
-        self.assertEqual(r.stdout.decode(), "ok failed\n")
+        self.assertEqual(text(r), "ok failed\n")
 
     def test_template(self):
         r = self.cli("template")
         self.assertEqual(r.returncode, 0)
-        self.assertEqual(r.stdout.decode(), wr.render(wr.template()))
+        self.assertEqual(text(r), wr.render(wr.template()))
 
     def test_missing_args_exit_2(self):
         self.assertEqual(self.cli().returncode, 2)
@@ -672,6 +677,20 @@ class LastResortGuard(unittest.TestCase):
         self.assertEqual(err.getvalue(), "worker-report: internal error (RuntimeError)\n")
         self.assertEqual(out.getvalue(), "")
 
+    def test_json_flag_gets_a_json_verdict_and_stderr_line(self):
+        out, err = io.StringIO(), io.StringIO()
+        stdin = mock.Mock(buffer=io.BytesIO(fence(good()).encode()))
+        with mock.patch.object(wr, "validate", side_effect=RuntimeError("secret detail")), \
+                mock.patch.object(sys, "stdin", stdin), \
+                mock.patch.object(sys, "stdout", out), mock.patch.object(sys, "stderr", err):
+            rc = wr.run(["check", "--json", "-"])
+        self.assertEqual(rc, 1)
+        self.assertEqual(json.loads(out.getvalue()), {
+            "schema": wr.SCHEMA, "valid": False,
+            "errors": ["internal error (RuntimeError)"], "state": None})
+        self.assertEqual(err.getvalue(), "worker-report: internal error (RuntimeError)\n")
+        self.assertNotIn("secret detail", out.getvalue() + err.getvalue())
+
     def test_report_error_handling_unchanged(self):
         out = io.StringIO()
         stdin = mock.Mock(buffer=io.BytesIO(b"no block\n"))
@@ -683,7 +702,7 @@ class LastResortGuard(unittest.TestCase):
 class EmitGuard(unittest.TestCase):
     def test_unencodable_text_is_escaped(self):
         buf = io.BytesIO()
-        stream = io.TextIOWrapper(buf, encoding="ascii", errors="strict")
+        stream = io.TextIOWrapper(buf, encoding="ascii", errors="strict", newline="\n")
         with mock.patch.object(sys, "stdout", stream):
             wr._emit("state café\n")
             stream.flush()
@@ -691,7 +710,7 @@ class EmitGuard(unittest.TestCase):
 
     def test_encodable_text_passes_through(self):
         buf = io.BytesIO()
-        stream = io.TextIOWrapper(buf, encoding="utf-8")
+        stream = io.TextIOWrapper(buf, encoding="utf-8", newline="\n")
         with mock.patch.object(sys, "stdout", stream):
             wr._emit("plain\n")
             stream.flush()
