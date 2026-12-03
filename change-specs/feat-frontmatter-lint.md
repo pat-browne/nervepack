@@ -29,7 +29,7 @@ A census of the content overlay's `wiki/` on origin/main (153 pages) found:
 | topic | 26 | name 26, kind 26, sources 23, last_updated 18, captured_date 9, topic 8, scope 8, title 3, description 3, tags 3, research_artifact 2 |
 | concept | 20 | name 20, kind 20, last_updated 20, sources 16, topic 1 |
 
-Six pages under `wiki/` have no frontmatter at all. Twelve references lack the AGENTS.md source keys. Obsidian's `types.json` shows the fix: type every property once. Then check pages against that one list.
+Five pages under `wiki/` have no frontmatter at all. Twelve references lack the AGENTS.md source keys. Obsidian's `types.json` shows the fix: type every property once. Then check pages against that one list.
 
 ## Considered options
 
