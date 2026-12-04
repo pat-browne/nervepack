@@ -46,12 +46,21 @@
   overlay, but only an *engine* fast-forward used to relink. A new overlay skill stayed
   invisible until the engine happened to move for unrelated reasons, while sync
   honestly reported "up to date". A content- or team-layer pull now relinks too.
+- **A run with no fast-forward links nothing.** If a new content skill arrived by some
+  other route, sync will not link it. Run `cli.py setup link-skills`. It links the skill
+  into `~/.claude/skills` and regenerates both INDEX.md files.
+- **A content checkout that is ahead of origin can never fast-forward.** Unpushed cron
+  commits cause this, and merged content PRs then never arrive.
+  The repair: commit or set aside local work, then run `git merge origin/main`.
+  Never rebase and never force. Next run `git diff origin/main HEAD` and read every
+  removed (`-`) line. Each one is an origin line the merge dropped. Restore any that local
+  work did not mean to delete, then push.
+  See [[np-kb-git-gotchas]] for the full recipe.
 
 ## Why this is safe across many session starts before cron runs
 
 Because nothing in the auto path ever touches a dirty working tree or
-rewrites local history. Your in-progress edits are inert to the hook. The
-only autopilot action is fast-forward, which is mathematically a no-op for
-divergent state. If the cron and you both edit the same files, the second
-session start sees `DIVERGED`, refuses to merge, and waits for you to
-invoke this skill interactively.
+drops a person's commit. Your in-progress edits are inert to the hook. A
+diverged clean tree is rebased by tier: crons yield to people. Two people's
+edits to one file are never merged by the hook. They go to a pushed `wip/`
+branch and wait for you.

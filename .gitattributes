@@ -15,3 +15,6 @@
 *.pdf  binary
 *.woff  binary
 *.woff2 binary
+
+# Append-only logs: both machines append, so a merge keeps both sides.
+*.jsonl merge=union

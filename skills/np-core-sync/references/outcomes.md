@@ -44,13 +44,19 @@ step based on intent:
 - "I'm not done" → suggest `git -C "${NP_DIR:-$HOME/Code/nervepack}" stash`, then re-run sync, then
   `git stash pop`
 
+### `auto-resolved divergence` and `parked`
+Sync resolved a divergence by tier (change-specs/feat-tiered-sync-resolution.md).
+An `auto-resolved` line needs no action unless commits are left ahead.
+A `parked` line names a `wip/<machine>-<stamp>` branch. Diff it against main
+and ask the user how to fold it back.
+
 ### `DIVERGED`
-Surface both sides:
+Shows only with `sync.resolve=off` or when the resolver refused. Surface both sides:
 ```bash
 git -C "${NP_DIR:-$HOME/Code/nervepack}" log @{u}..HEAD --oneline       # local-only commits
 git -C "${NP_DIR:-$HOME/Code/nervepack}" log HEAD..@{u} --oneline       # remote-only commits
 ```
-Do NOT auto-resolve. Ask the user how to proceed. Defaults:
+Ask the user how to proceed. Defaults:
 - If the divergence is just lint/format from the cron agent on files the
   user also edited → `git -C "${NP_DIR:-$HOME/Code/nervepack}" pull --rebase --autostash` and walk
   conflicts with the user.

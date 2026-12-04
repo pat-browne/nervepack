@@ -75,6 +75,8 @@ overlay**, not the engine. (Sources are a conceptual layer that physically resid
 
 `cli.py lint frontmatter` reports pages whose frontmatter drifts from `engine/setup/frontmatter-keys.json`. It is advisory.
 
+**Worker report block.** A worker ends its report with one fenced block, info string `nervepack-report`, holding JSON. The fields are `schema` (`nervepack.worker-report/1`), `state`, `summary`, optional `artifacts` and `captured`, and `needs` for input-required and auth-required. `state` is one of submitted, working, input-required, auth-required, completed, failed, canceled or rejected, as in A2A 1.0. Run `cli.py lint worker-report check FILE|-` (add `--json` for a machine verdict) to validate a report. Run `cli.py lint worker-report template` to print a block for a brief to paste.
+
 **Assets.** `wiki/topics/<topic>/` + `wiki/concepts/<concept>/` (overlay), the ingest protocol (CLAUDE.md), `log.md`.
 
 **Situational example.** A question about a specific Rust borrow-checker rule recurs.
