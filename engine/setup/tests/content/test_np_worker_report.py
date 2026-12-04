@@ -618,7 +618,7 @@ class SizeCap(unittest.TestCase):
     def test_stdin_over_cap(self):
         rc, out, err = self._run(["check", "-"], b"x" * 101)
         self.assertEqual(rc, 1)
-        self.assertEqual(out, "report is larger than 100 bytes\n")
+        self.assertEqual(out, "report exceeds 0 MiB (100 bytes)\n")
         self.assertNotIn("Traceback", err)
 
     def test_stdin_at_cap_is_read(self):
@@ -633,7 +633,7 @@ class SizeCap(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertEqual(json.loads(out), {
             "schema": wr.SCHEMA, "valid": False,
-            "errors": ["report is larger than 100 bytes"], "state": None})
+            "errors": ["report exceeds 0 MiB (100 bytes)"], "state": None})
 
     def test_file_over_cap(self):
         import tempfile
@@ -643,7 +643,7 @@ class SizeCap(unittest.TestCase):
                 fh.write(b"y" * 101)
             rc, out, _ = self._run(["check", path])
             rc_json, out_json, _ = self._run(["check", "--json", path])
-        self.assertEqual((rc, out), (1, "report is larger than 100 bytes\n"))
+        self.assertEqual((rc, out), (1, "report exceeds 0 MiB (100 bytes)\n"))
         self.assertEqual(rc_json, 1)
         self.assertFalse(json.loads(out_json)["valid"])
 
@@ -660,6 +660,15 @@ class SizeCap(unittest.TestCase):
             with self.assertRaises(wr.ReportTooLarge):
                 wr._read("-")
         self.assertEqual(Spy.asked, 101)
+
+    def test_too_large_message_is_human_readable(self):
+        size = wr.MAX_REPORT_BYTES + 1
+        stdin = mock.Mock(buffer=io.BytesIO(b"x" * size))
+        with mock.patch.object(sys, "stdin", stdin):
+            with self.assertRaises(wr.ReportTooLarge) as cm:
+                wr._read("-")
+        self.assertIn("10 MiB", str(cm.exception))
+        self.assertIn("%d bytes" % wr.MAX_REPORT_BYTES, str(cm.exception))
 
     def test_too_large_is_a_report_error(self):
         self.assertTrue(issubclass(wr.ReportTooLarge, wr.ReportError))

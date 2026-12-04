@@ -228,7 +228,8 @@ def _read(path):
         with open(path, "rb") as fh:
             data = fh.read(limit)
     if len(data) > MAX_REPORT_BYTES:
-        raise ReportTooLarge("report is larger than %d bytes" % MAX_REPORT_BYTES)
+        raise ReportTooLarge("report exceeds %d MiB (%d bytes)"
+                             % (MAX_REPORT_BYTES // (1024 * 1024), MAX_REPORT_BYTES))
     return data.decode("utf-8", errors="replace")
 
 
