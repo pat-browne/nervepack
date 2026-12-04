@@ -60,44 +60,15 @@ current PR you're debugging."
 If the user disagrees, switch routes. They have final say.
 
 ### 2a. Durable → nervepack
-First make sure the checkout is current. A stale one hides the skill you would
-extend and forks the repo.
+First make sure the checkout is current: `cat ~/.cache/np-core-sync-status`.
+Only `up to date` allows the capture. Otherwise sync (see [[np-core-sync]]) and
+re-read. If still stale, stop with "Cannot capture: checkout is stale."
 
-Read the sync status. Only `up to date` allows the capture.
+Then delegate to [[np-core-contribute]] and follow its full protocol, preflight
+included. Content (overlay) captures push straight to main. Engine edits go by PR.
+Never force-push. Placement is that skill's job.
 
-```bash
-cat ~/.cache/np-core-sync-status
-```
-
-For any other content, or a missing or empty file, run the sync and read the
-status again. See [[np-core-sync]].
-
-```bash
-python3 "${NP_DIR:-$HOME/Code/nervepack}/engine/nervepack_engine/cli.py" sync exit
-```
-
-If the sync exits nonzero or the status is still not `up to date`, stop. Tell
-the user "Cannot capture: checkout is stale." Quote the status line and the last
-lines of the sync output, and ask how to proceed. Do not edit skills on a stale
-tree.
-
-Then delegate to [[np-core-contribute]]. Follow its full protocol: preflight for other
-writers, sync first, check `INDEX.md`, pick the right skill (extend over create),
-write the edit, regenerate index, diff, commit, then push.
-Content (overlay) captures need no approval. Push them straight to main. If the content
-repo requires a PR, merge it once its checks pass.
-Engine edits always go by PR, merged once checks pass.
-A non-fast-forward push: `git pull --rebase`, then push again. A rebase conflict stops the
-capture: resolve it by hand, as np-core-contribute describes. Never force-push.
-
-The preflight is not optional. Both repos are one working tree shared with other
-sessions and with crons that commit to `skills/`, so a capture that skips it can
-absorb another writer's uncommitted work into its commit, or be clobbered by
-`skill-maintain`. That skill's § "Concurrency" carries the work-in-place vs
-isolate-in-a-worktree decision.
-
-Placement is that skill's job, and it resolves the path from the layer's own
-layout. This skill never picks a directory.
+Full steps, sync command and preflight rationale: references/durable-route.md
 
 ### 2c. Stack sweep → wiki
 
@@ -129,21 +100,13 @@ memories" section — frontmatter with `name:`, `description:`,
 
 ### 2d. Fan the capture out to every agent and session (always)
 Not optional, and not only for orchestrators. Run it before you push anything.
-List every agent or session this session spawned: running, finished and errored ones. Skip crons and unrelated sessions.
-Send each one message: the session tool `send_message` for a desktop session, or the
-standalone `SendMessage` tool, which messages a spawned agent or teammate by id.
-Request text: "Run
-/np-core-capture-learning now. Preflight first. Write and commit locally, never push. The orchestrator pushes. Reply with one
-`Captured:` line."
+Message every agent or session this session spawned (not crons) to run
+/np-core-capture-learning, commit locally and never push. Review each clean
+commit, then push all of them with yours in one push.
 
-Wait for replies until the user's next message, never longer.
-Review each agent's commit diff before pushing it. A clean commit touches only the files its `Captured:` line names.
-It adds a learning not already on main, and it rebases without conflict.
-Push every clean agent commit together with yours, in one push.
-Drop a duplicate. Leave a conflicting or out-of-scope commit unpushed.
-Agents lost when the conversation was summarized (context compaction) cannot receive messages.
+Each agent gets one result: `captured <sha>`, `dropped (duplicate)`, `blocked (conflict)`, `no capture` or `unreachable`. Do not retry.
 
-Each agent gets one result: `captured <sha>`, `dropped (duplicate)`, `blocked (conflict)`, `no capture` (no reply or error) or `unreachable` (lost to compaction). Do not retry.
+Full protocol and request text: references/fan-out.md
 
 ### Skipping
 A skip must name, for each learning, the KB location where it already lives
