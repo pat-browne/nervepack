@@ -50,6 +50,8 @@ import time
 
 import np_bashlib
 import np_content
+import np_git_publish
+import np_sync_resolve
 import np_layout
 import np_toggle
 import np_dirs
@@ -164,6 +166,20 @@ def _ff_only_layer_sync(path, kind):
                 and before != _git(path, "rev-parse", "@{u}").stdout.strip()):
             _drop_regenerated_index(path, kind)
         ok = behind_or_equal and _git(path, "merge", "--ff-only", "--quiet", "@{u}").returncode == 0
+        # The personal overlay is ours to resolve. A team layer is not.
+        if (not ok and kind == "content layer" and not index_only
+                and not _is_ancestor(path, "@{u}", "HEAD")
+                and np_toggle.param("sync.resolve", "on") == "on"):
+            res = np_sync_resolve.resolve_diverged(path, "@{u}")
+            sys.stderr.write("np-core-sync: %s %s %s\n"
+                             % (kind, path, np_sync_resolve.describe(res)))
+            if res["outcome"] != "refused":
+                if np_sync_resolve.all_cron(path, "@{u}..HEAD"):
+                    pushed, why = np_git_publish.sync_push(path)
+                    if not pushed:
+                        sys.stderr.write("np-core-sync: %s push failed: %s\n" % (kind, why))
+                after = _git(path, "rev-parse", "HEAD").stdout.strip()
+                return bool(before) and before != after
     if not ok:
         sys.stderr.write("np-core-sync: %s %s not fast-forwarded "
                          "(diverged/ahead/no upstream) — left as-is\n" % (kind, path))
@@ -386,7 +402,20 @@ def _engine_sync(target, status_file):
             sh = _git(target, "rev-parse", "--short", "HEAD").stdout.strip()
             return write_status("np-core-sync: %s — fast-forwarded %s commit(s) to %s" % (_now(), pulled, sh))
         return write_status("np-core-sync: %s — ff-only merge failed: %s" % (_now(), ff.stderr.strip()))
-    # diverged -> never auto-resolve
+    # diverged -> tiered resolution, unless the sync.resolve param is off
+    if np_toggle.param("sync.resolve", "on") == "on":
+        res = np_sync_resolve.resolve_diverged(target)
+        if res["outcome"] != "refused":
+            if res["outcome"] in ("resolved", "parked"):  # both move HEAD
+                _post_ff_steps(target)
+            note = np_sync_resolve.describe(res)
+            ahead = _count(target, "origin/main..HEAD")
+            if ahead not in ("0", "?") and np_sync_resolve.all_cron(target, "origin/main..HEAD"):
+                ok, why = np_git_publish.sync_push(target)
+                note += "; pushed %s cron commit(s)" % ahead if ok else "; push failed: %s" % why
+            elif ahead not in ("0", "?"):
+                note += "; local is %s commit(s) ahead. Push when ready." % ahead
+            return write_status("np-core-sync: %s — %s" % (_now(), note))
     return write_status("np-core-sync: %s — DIVERGED (%s local-only, %s remote-only commits). "
                         "Resolve: cd ~/Code/nervepack && git pull --rebase --autostash"
                         % (_now(), _count(target, "origin/main..HEAD"), _count(target, "HEAD..origin/main")))

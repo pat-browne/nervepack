@@ -536,5 +536,13 @@
     "type": "number",
     "min": 0,
     "description": "Seconds to wait after the limit resets before notifying."
+  },
+  "sync.resolve": {
+    "type": "bool",
+    "description": "Resolve a diverged engine or personal overlay by tier instead of stopping at DIVERGED. Off restores report-only."
+  },
+  "skills.owner": {
+    "type": "string",
+    "description": "Machine name (short hostname, or NP_MACHINE) that alone runs skill splits. Empty means every machine."
   }
 }
