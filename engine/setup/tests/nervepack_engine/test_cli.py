@@ -132,6 +132,20 @@ class TestDispatch(unittest.TestCase):
             self.assertEqual(cli.main(["lint", "bogus"]), 2)
             self.assertEqual(cli.main(["lint"]), 2)
 
+    def test_lint_dispatches_skills(self):
+        from nervepack_engine import cli
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "SKILL.md")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("chmod 777 x\n")
+            out = io.StringIO()
+            with mock.patch.object(sys, "stdout", out):
+                self.assertEqual(cli.main(["lint", "skills", path]), 0)
+                self.assertEqual(cli.main(["lint", "skills", "--strict", path]), 0)
+        self.assertIn("1 findings (warn 1)", out.getvalue())
+        self.assertIn("cmd-chmod-777", out.getvalue())
+
     def test_every_registered_command_resolves(self):
         """#289 asked for a sweep of every registered command before the
         dispatcher went strict. This keeps the sweep: a hook, cron or setup name
