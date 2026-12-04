@@ -116,7 +116,16 @@ class TestDispatch(unittest.TestCase):
         chain = set(re.findall(r'argv\[0\] (?:==|!=) "([a-z0-9-]+)"', body))
         self.assertEqual(chain, set(cli._COMMANDS))
 
-    def test_lint_dispatches_only_the_frontmatter_check(self):
+    def test_lint_dispatches_worker_report(self):
+        from nervepack_engine import cli
+        out = io.StringIO()
+        with mock.patch.object(sys, "stdout", out):
+            self.assertEqual(cli.main(["lint", "worker-report", "template"]), 0)
+        self.assertTrue(out.getvalue().startswith("```nervepack-report\n"))
+        with mock.patch.object(sys, "stderr", io.StringIO()):
+            self.assertEqual(cli.main(["lint", "worker-report"]), 2)
+
+    def test_lint_dispatches_only_the_known_checks(self):
         from nervepack_engine import cli
         self.assertIn("lint", cli._COMMANDS)
         with mock.patch.object(sys, "stderr", io.StringIO()):
