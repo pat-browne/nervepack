@@ -1,5 +1,5 @@
 ---
-id: 0129
+id: 0131
 status: proposed
 date: 2026-12-03
 tier: normal
@@ -13,7 +13,7 @@ blast_radius:
   - docs/FEATURES.md
 ---
 
-# 0129: Advisory scanner for prompt-injection and supply-chain risk in skill text
+# 0131: Advisory scanner for prompt-injection and supply-chain risk in skill text
 
 ## Context and problem statement
 

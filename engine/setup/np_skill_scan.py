@@ -236,12 +236,14 @@ def _find_exfil(window):
                 continue
             negated = _NEGATION.search(window[max(0, verb.start() - 40):verb.start()])
             yield "exfil-send-secrets", verb.start(), "info" if negated else sev
+            # One finding per line flags it, and returning bounds work on hostile input.
             return
 
 
 def _find_env_to_network(window):
     for m in _ENV_PIPE.finditer(window):
         yield "exfil-env-to-network", m.start(), None
+        # One finding per line flags it, and returning bounds work on hostile input.
         return
     if not _NET_DATA.search(window):
         return
@@ -441,6 +443,7 @@ def _scan(text, source, truncated, trust):
                 "excerpt": excerpt}
 
     def add(line_no, rule, severity, line, start):
+        """Record one finding, updating found, seen, counts, reached and skip."""
         if (line_no, rule) in seen:
             return
         sev = severity or RULES[rule]["severity"]
