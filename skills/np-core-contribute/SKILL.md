@@ -58,6 +58,7 @@ Classify the learning as one **kind**. The kind is the engine's vocabulary; the
 | Curated technical reference (version-pinned spec, RFC, official docs) | `reference` | **invoke ingest protocol** (see below) |
 | Topic, concept or tech-stack fact | `knowledge` | pick the variant the layer declares |
 | Recurring AI-agent prompt | `prompt` | the layer's prompt route |
+| Rule for every session, every machine | — | Overlay: `config/global-rules.md` |
 | Bootstrap step (re-runnable) | — | Engine: `engine/setup/NN-name.sh` |
 | Repo workflow / protocol | — | Engine: `CLAUDE.md` (this is the AI manual) |
 | Roadmap / deferred-work item — for nervepack itself | `roadmap` | Engine: `docs/ROADMAP.md` |

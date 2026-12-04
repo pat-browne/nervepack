@@ -9,8 +9,10 @@ out, never left open.
    open.
 2. Send it [[np-core-capture-learning]] as one message. Tell it to take no new
    work after the capture.
-3. Wait for its capture report. Check where the capture landed: a commit, a
-   branch, or memory.
+3. Wait for its capture report. Check that each landing path names a pushed
+   commit or branch. Local memory stays on one machine, so it does not count.
+   A child that saved to memory because its nervepack checkout was stale gets
+   one more message: sync nervepack, then capture again.
 4. Run `git -C "$worktree" status -sb`, where `$worktree` is the child's
    working directory. Archive only when the tree is clean and the branch is not
    ahead of its remote. Otherwise, or if the command fails (missing worktree,

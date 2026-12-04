@@ -20,9 +20,14 @@ Announce: "Using np-flow-orchestrate."
 
 Then, for each chosen ticket:
 
-1. Call `start_session` once, with a model. The brief names the ticket.
+1. Call `start_session` once, with a model. The brief names the ticket. Then
+   open it at once with the desktop app's `open_session_in` tool, target `split`
+   (a side-by-side pane). If the app refuses, link the session and say it is in
+   the sidebar.
 2. The brief tells the child to run the repo's plan/work entry point in its own
    worktree: [[np-flow-develop]], or the repo's own factory when it has one.
+   Each PR it opens starts the review-bot ([[np-kb-pr-review-bot]]), and the
+   child monitors and answers that PR until it merges.
 3. Paste the prime and capture blocks from `np-core-dispatch`
    references/nervepack-context.md into every brief. Each child recalls related
    nervepack context first and captures at each milestone.
