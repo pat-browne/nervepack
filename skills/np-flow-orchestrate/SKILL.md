@@ -94,10 +94,11 @@ ledger as `waiting on me`.
 Children decide things that bind each other. The coordinator carries every such decision across.
 
 - Keep `decisions-register.md` in the coordinator's notes folder. Create it on the first cross-session decision.
-- Each row holds the decision, owner, who decided it, and the sessions it affects.
-- Add a conflicts table: the clash, your call, and its status (open, sent, closed).
+- It holds two markdown tables. Decisions: decision, owner, who decided it, sessions affected.
+- Conflicts: the clash, your call, and its status (open, sent, closed).
 - On every child report, check whether a decision touches another child's area. If so, send it before that child builds on it.
-- Send it by SendMessage, with the register's full path. If the send fails, use the fallback in § The loop.
+- Send it by SendMessage, with the register's full path. If the send errors, post it as a new prompt in the child's session.
+- A row still `sent` at your next update goes to the user as unconfirmed.
 - Mark the row sent when it goes, and closed when the child confirms. The register is the audit trail.
 - Every brief tells the child to read the register before it designs.
 - Every brief tells the child to report a cross-cutting decision before it builds on it.
@@ -109,8 +110,8 @@ Example: one child picked the Postgres role from a token claim, while the API PR
 
 The app opens a file only inside the coordinator's own folders. A link into a child's notes folder shows "outside this session's folders".
 
-- Send every draft awaiting approval with SendUserFile, rendered. Never link it alone.
-- To link a child's file, copy it into the coordinator's notes folder first. Link the copy only after `ls` shows it.
+- Send every draft awaiting approval with SendUserFile, rendered. A bare link is not enough.
+- To link a child's file, copy it into the coordinator's notes folder first. Link the copy only after the copy command succeeds.
 - Never copy a file that holds credentials, keys, tokens or customer data. Summarize it instead.
 - Link PRs, runs and tickets by full URL.
 
