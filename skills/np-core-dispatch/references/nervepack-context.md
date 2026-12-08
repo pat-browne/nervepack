@@ -88,14 +88,15 @@ When a draft waits on the user's approval, show it to them as a file.
 This covers a spec, plan, ADR, PR body, or PR or ADO comment.
 1. Write it to a .md file.
 2. Call SendUserFile with display=render and status=proactive.
-   A step works when its tool returns success with no error.
-3. No SendUserFile? Render it to HTML and open it in the user's browser.
+   If it returns no error, skip to step 4.
+3. No SendUserFile, or it errored? Render it to HTML and open it in the user's browser.
    If that fails too, print the file's absolute path.
 4. Message the session that started you (SendMessage to its id) with the
-   path, the step that worked, and the decision you need. With no lead,
-   put the same line in your report. If SendMessage errors, ask in your
+   path, the step that worked, and the decision you need. If no session
+   started you, put the same line in your report. If SendMessage errors, ask in your
    own session and start the text with "SendMessage failed:".
-5. If every step failed, say so in that message. Never wait silently.
+5. If every step failed, say so in that message, with each tool's error
+   text. Never wait silently.
    The lead owns the wait for the answer, so set no timeout yourself.
 Never leave the draft only in a message, a scratchpad, or a worktree.
 ```
