@@ -87,10 +87,8 @@ the ledger rules in [[np-flow-orchestrate]].
 When a draft waits on the user's approval, open it for them yourself.
 This covers a spec, plan, ADR, PR body, or PR or ADO comment.
 Write it to a .md file, then send it with SendUserFile, display render,
-status proactive. Without that tool, follow np-flow-deliver-diff.
+status proactive. Without that tool, render the file to HTML and open it
+in the user's browser, or print its absolute path for the user to open.
 Then send the lead one line naming the file and the decision.
 Never leave the draft only in a message, a scratchpad, or a worktree.
 ```
-
-Pat set this on 2026-12-08. Four child sessions asked for approval with their
-drafts out of sight, and he had to ask for them.
