@@ -23,7 +23,7 @@ Then, for each chosen ticket:
 1. Call `start_session` once, with a model. The brief names the ticket.
 2. The brief tells the child to run the repo's plan/work entry point in its own
    worktree: [[np-flow-develop]], or the repo's own factory when it has one.
-3. Paste the prime and capture blocks from `np-core-dispatch`
+3. Paste the prime, capture and approval blocks from `np-core-dispatch`
    references/nervepack-context.md into every brief. Each child recalls related
    nervepack context first and captures at each milestone.
 4. Talk to children with the session tools (`send_message`, `get_session`,
