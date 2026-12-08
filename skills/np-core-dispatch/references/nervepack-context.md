@@ -89,7 +89,8 @@ This covers a spec, plan, ADR, PR body, or PR or ADO comment.
 1. Write it to a .md file.
 2. Call SendUserFile with display=render and status=proactive.
    If it returns no error, skip to step 4.
-3. No SendUserFile, or it errored? Render it to HTML and open it in the user's browser.
+3. No SendUserFile, or it errored? Render it to HTML, escaping any raw HTML
+   in the text, and open it in the user's browser.
    If that fails too, print the file's absolute path.
 4. Message the session that started you (SendMessage to its id) with the
    path, the step that worked, and the decision you need. If no session
