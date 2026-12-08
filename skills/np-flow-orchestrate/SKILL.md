@@ -102,6 +102,14 @@ Children decide things that bind each other. The coordinator carries every such 
 
 Example: one child picked the Postgres role from a token claim, while the API PR and the ADR used a field mask. The register caught it before a third design was built.
 
+## Links the user can open
+
+The app opens a file only inside the coordinator's own folders. A link into a child's notes folder shows "outside this session's folders".
+
+- Send every draft awaiting approval with SendUserFile, rendered. Never link it alone.
+- To link a child's file, copy it into the coordinator's notes folder first, then link the copy.
+- Link PRs, runs and tickets by full URL.
+
 ## Before a worker PR merges
 
 The coordinator dispatches these and relays every link:
