@@ -89,6 +89,32 @@ Handle these yourself:
 Several decisions pending? Ask the most blocking one. Keep the rest in the
 ledger as `waiting on me`.
 
+## Cross-session decisions
+
+Children decide things that bind each other. The coordinator carries every such decision across.
+
+- Keep `decisions-register.md` in the coordinator's notes folder. Create it on the first cross-session decision.
+- It holds two markdown tables. Decisions: decision, owner, who decided it, sessions affected.
+- Conflicts: the clash, your call, and its status (open, sent, closed).
+- On every child report, check whether a decision touches another child's area. If so, send it before that child builds on it.
+- Send it by SendMessage, with the register's full path. If the send errors, post it as a new prompt in the child's session.
+- A row still `sent` at your next update goes to the user as unconfirmed.
+- Mark the row sent when it goes, and closed when the child confirms. The register is the audit trail.
+- Every brief tells the child to read the register before it designs.
+- Every brief tells the child to report a cross-cutting decision before it builds on it.
+- A conflict the user owns goes to the user as one decision. Log your own small calls in the conflicts table too.
+
+Example: one child picked the Postgres role from a token claim, while the API PR and the ADR used a field mask. The register caught it before a third design was built.
+
+## Sharing files the user can open
+
+The app opens a file only inside the coordinator's own folders. A link into a child's notes folder shows "outside this session's folders".
+
+- Send every draft awaiting approval with SendUserFile, rendered. A bare link is not enough.
+- To link a child's file, copy it into the coordinator's notes folder first. Link the copy only after the copy command succeeds.
+- Never copy a file that holds credentials, keys, tokens or customer data. Summarize it instead.
+- Link PRs, runs and tickets by full URL.
+
 ## Before a worker PR merges
 
 The coordinator dispatches these and relays every link:
