@@ -89,6 +89,19 @@ Handle these yourself:
 Several decisions pending? Ask the most blocking one. Keep the rest in the
 ledger as `waiting on me`.
 
+## Cross-session decisions
+
+Children decide things that bind each other. The coordinator carries every such decision across.
+
+- Keep a decision register in the shared notes folder: decision, owner, decided by, sessions affected.
+- Add a conflicts table: the clash, your call, and whether you sent it.
+- On every child report, ask whether a decision touches another child's area. If so, send it before that child builds on it.
+- Every brief tells the child to read the register before it designs.
+- Every brief tells the child to report a cross-cutting decision before it builds on it.
+- A conflict the user owns goes to the user as one decision. Small ones are yours to call.
+
+Example: one child picked the Postgres role from a token claim, while the API PR and the ADR used a field mask. The register caught it before a third design was built.
+
 ## Before a worker PR merges
 
 The coordinator dispatches these and relays every link:
