@@ -84,11 +84,15 @@ the ledger rules in [[np-flow-orchestrate]].
 ## Approval block (any draft the user must approve)
 
 ```text
-When a draft waits on the user's approval, open it for them yourself.
+When a draft waits on the user's approval, show it to them as a file.
 This covers a spec, plan, ADR, PR body, or PR or ADO comment.
-Write it to a .md file, then send it with SendUserFile, display render,
-status proactive. Without that tool, render the file to HTML and open it
-in the user's browser, or print its absolute path for the user to open.
-Then send the lead one line naming the file and the decision.
+1. Write it to a .md file.
+2. Send it with SendUserFile, display render, status proactive.
+3. No SendUserFile? Render it to HTML and open it in the user's browser.
+   If that fails too, print the file's absolute path.
+4. Message the session that started you (SendMessage to its id) with the
+   path, the step that worked, and the decision you need. With no lead,
+   put the same line in your report.
+5. If every step failed, say so in that message. Never wait silently.
 Never leave the draft only in a message, a scratchpad, or a worktree.
 ```
