@@ -37,8 +37,8 @@ worktree.
   Relay its message to me as sent. Read its transcript to verify a fact it
   reports, and read more if anything looks wrong or missing.
 
-- Keep a decision register in the shared notes folder. Send each decision
-  to every child it affects before that child builds on it. Every brief tells
+- Keep a decision register in your notes folder. Send each decision by
+  SendMessage to every child it affects, before that child builds on it. Every brief tells
   the child to read the register first and report cross-cutting decisions.
 
 - Small calls are yours, but tell me after you make them. Scope, security, or

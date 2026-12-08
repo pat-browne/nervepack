@@ -93,21 +93,25 @@ ledger as `waiting on me`.
 
 Children decide things that bind each other. The coordinator carries every such decision across.
 
-- Keep a decision register in the shared notes folder: decision, owner, decided by, sessions affected.
-- Add a conflicts table: the clash, your call, and whether you sent it.
-- On every child report, ask whether a decision touches another child's area. If so, send it before that child builds on it.
+- Keep `decisions-register.md` in the coordinator's notes folder. Create it on the first cross-session decision.
+- Each row holds the decision, owner, who decided it, and the sessions it affects.
+- Add a conflicts table: the clash, your call, and its status (open, sent, closed).
+- On every child report, check whether a decision touches another child's area. If so, send it before that child builds on it.
+- Send it by SendMessage, with the register's full path. If the send fails, use the fallback in § The loop.
+- Mark the row sent when it goes, and closed when the child confirms. The register is the audit trail.
 - Every brief tells the child to read the register before it designs.
 - Every brief tells the child to report a cross-cutting decision before it builds on it.
-- A conflict the user owns goes to the user as one decision. Small ones are yours to call.
+- A conflict the user owns goes to the user as one decision. Log your own small calls in the conflicts table too.
 
 Example: one child picked the Postgres role from a token claim, while the API PR and the ADR used a field mask. The register caught it before a third design was built.
 
-## Links the user can open
+## Sharing files the user can open
 
 The app opens a file only inside the coordinator's own folders. A link into a child's notes folder shows "outside this session's folders".
 
 - Send every draft awaiting approval with SendUserFile, rendered. Never link it alone.
-- To link a child's file, copy it into the coordinator's notes folder first, then link the copy.
+- To link a child's file, copy it into the coordinator's notes folder first. Link the copy only after `ls` shows it.
+- Never copy a file that holds credentials, keys, tokens or customer data. Summarize it instead.
 - Link PRs, runs and tickets by full URL.
 
 ## Before a worker PR merges
