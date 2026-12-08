@@ -1,7 +1,7 @@
-# Prime and capture: the two blocks every brief carries
+# Prime, capture and approval: the blocks every brief carries
 
 A fresh agent starts with no nervepack context. Nothing tells it to save what
-it learns either. Paste both blocks into every brief sent by
+it learns either. Paste all three blocks into every brief sent by
 [[np-core-dispatch]], [[np-flow-orchestrate]], [[np-flow-speed]] or
 `np-flow-develop`.
 
@@ -80,3 +80,17 @@ and ask it to capture.
 A session started with `start_session` is a full session, so the sweep covers
 it. A dead child with no `Captured:` line still gets a coordinator check. See
 the ledger rules in [[np-flow-orchestrate]].
+
+## Approval block (any draft the user must approve)
+
+```text
+When a draft waits on the user's approval, open it for them yourself.
+This covers a spec, plan, ADR, PR body, or PR or ADO comment.
+Write it to a .md file, then send it with SendUserFile, display render,
+status proactive. Without that tool, follow np-flow-deliver-diff.
+Then send the lead one line naming the file and the decision.
+Never leave the draft only in a message, a scratchpad, or a worktree.
+```
+
+Pat set this on 2026-12-08. Four child sessions asked for approval with their
+drafts out of sight, and he had to ask for them.

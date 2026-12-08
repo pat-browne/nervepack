@@ -31,7 +31,7 @@ continuation channel that isn't there.
    the repo's configured git identity (never a bot) with **no LLM-attribution trailer**, validate-don't-assume, redact secrets
    (pull fresh via [[np-env-secrets-refresh]] — never inline them). Tell it to STOP and
    report on a dirty/diverged tree rather than force anything.
-   **Paste the prime and capture blocks** from references/nervepack-context.md into
+   **Paste the prime, capture and approval blocks** from references/nervepack-context.md into
    every brief: the agent recalls related nervepack context first, and saves
    learnings at each milestone, so a stall or exit loses nothing.
    For a repo-editing worker, paste references/worker-brief-checklist.md too.
