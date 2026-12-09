@@ -22,7 +22,7 @@ Announce: "Using np-flow-speed."
 - Run the [[np-flow-develop]] phases in order. Tests stay first and the
   deterministic gate still blocks.
 - Merge on green when the repo allows a merge without a human.
-- Speed mode silences the spec-review ask, for its subagents too (`gates.speed_silent`).
+- Speed silences the spec-review ask, subagents too (`gates.speed_silent`).
 - Speed is not done at merge. It runs the finish line below until the change
   is deployed and verified live.
 
@@ -32,7 +32,7 @@ Announce: "Using np-flow-speed."
 
 - **Queue.** Work the queue to empty without check-ins. A user message mid-run joins the end, unless it blocks the current item.
 - **MVP.** You cannot ask before widening scope, so you never widen it. Log each scope idea under "Scope suggestions" in the decisions log.
-- **No apologies.** A mistake gets a decisions-log line naming the instruction gap and the fix.
+- **No apologies.** Log each mistake: the instruction gap and the fix.
 
 ## Model tiering: cheapest model that fits
 
@@ -88,9 +88,11 @@ Before a PR is ready or merged, run the review and CI checks in
 4. **Deploy** by the repo's own recipe (its `CLAUDE.md` and deploy docs), in
    the repo's order, such as backend before site. A deploy runs when the repo
    or the user authorizes it. Otherwise it is a hard limit: stop and surface.
-5. **Verify live.** Exercise the feature path itself, not only a health
-   route. A green deploy is not verification. Retry for a couple of minutes,
-   log each result, and report each env as "deployed" and "live" separately.
+5. **Verify live.** Hit the deployed thing: a health route, a real response,
+   the page in a browser, or the infra's own check, plus the feature path
+   itself. Retry a couple of minutes to ride out
+   propagation, log each result, and report each env "deployed" and "live"
+   separately.
    A failed check: diagnose, never retry silently, then fix forward or roll back. Steps: [verify-and-rollback](references/verify-and-rollback.md)
 6. **Capture.** Run [[np-core-capture-learning]] over every
    verified fact from the run: gotchas, numbers, diagnoses, evaluations.

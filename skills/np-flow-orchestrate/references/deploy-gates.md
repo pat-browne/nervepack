@@ -27,7 +27,9 @@ readiness inventory, one per environment.
 
 - Cover five layers: code, infra, secrets, app settings and data.
 - The data layer is upstream job health, DB roles, grants, and access or
-  feature flags. Gates rarely cover it.
+  feature flags. Gates rarely cover it. To check it, list the roles, grants
+  and flags the feature path needs, then read each one's live state in that
+  environment.
 - A deferred step lists its known blockers. If nobody checked, write
   "readiness not checked". Never leave the deferral bare.
 - Report each environment in two parts. "Deployed" means the code reached it.
