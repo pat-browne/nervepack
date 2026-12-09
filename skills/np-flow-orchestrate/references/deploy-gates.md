@@ -31,8 +31,8 @@ or GitHub environment review). The post-deploy validation loop lives in
 ## Rejecting a manual-validation gate
 
 A `ManualValidation` gate has no approval record on the build. Find and reject it
-through the org-level pipelines approvals API. Reject, do not cancel. Recipe:
-[[np-kb-campminder-ado]]. A rejected gate turns the overall run and any mirrored
+through the org-level pipelines approvals API. Reject, do not cancel. The recipe
+lives in your content overlay. A rejected gate turns the overall run and any mirrored
 GitHub check red. Requeue with the deploy parameters set to skip so the new run has no gate.
 
 ## Push freeze
