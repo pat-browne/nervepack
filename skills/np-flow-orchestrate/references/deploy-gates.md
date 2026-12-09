@@ -15,6 +15,8 @@ or GitHub environment review). The post-deploy validation loop lives in
 - If an agent times out, errors, or the critic disagrees, the gate stays pending.
   Report it to the user as `waiting on me` with the agent's last output. Never
   approve on a partial verdict.
+- The validator reads the change-detection job log, not the diff. A diff-based
+  guess of what a run will deploy or skip can be wrong.
 - A gate stuck pending: read the run's timeline (`az pipelines runs show` or
   `gh run view`) for the waiting job and its check, then the validator output.
 
@@ -25,6 +27,29 @@ or GitHub environment review). The post-deploy validation loop lives in
 - More than one active run is a flag. Name the extra run id in the gate report
   to the user, and record it in the ledger. Reject it if it planned during the
   apply, since its plan is stale. No alert or webhook fires: the report is the signal.
+
+## Rejecting a manual-validation gate
+
+A `ManualValidation` gate has no approval record on the build. Reject it, do not
+cancel it. Repo-specific detail lives in your content overlay.
+
+1. List pending gates. Match yours by its instructions text (branch, commit):
+   `az rest --resource 499b84ac-1321-427f-aa17-267ca6975798 --method get --url "https://dev.azure.com/<org>/<project>/_apis/pipelines/approvals?state=pending&api-version=7.1"`
+2. PATCH the same URL without `state=pending`, with this body:
+   `[{"approvalId":"<id>","status":"rejected","comment":"<reason>"}]`
+
+`499b84ac-1321-427f-aa17-267ca6975798` is the Azure DevOps resource ID. It is the
+same in every tenant. A 401 means the `az` login expired. A 404 means a wrong org
+or project.
+
+A rejected gate turns the run and any mirrored GitHub check red. To clear it,
+requeue the same commit with each deploy parameter set to its skip value:
+`az pipelines run --id <pipelineId> --branch <ref> --commit-id <sha> --parameters <name>=<skip-value>`
+The pipeline YAML's `parameters:` block lists the names and allowed values.
+
+Read the change-detection job's log in the new run. It must report nothing to
+deploy, so the run has no gate. If it reports changes, cancel the run and fix
+the parameters.
 
 ## Push freeze
 
@@ -40,6 +65,12 @@ or GitHub environment review). The post-deploy validation loop lives in
 - Approve the infra gate before the bundle or app gate.
 - A fix that lands on trunk while a branch is mid-deploy is cherry-picked onto that
   branch. Never deploy trunk over the in-flight branch's environment.
+
+## Paired changes
+
+Merge the verifier before the producer: the API that verifies tokens lands in trunk
+first, then the client that mints them. A client deployed first fails with 401
+until the API catches up.
 
 ## Proving jobs after a deploy
 
