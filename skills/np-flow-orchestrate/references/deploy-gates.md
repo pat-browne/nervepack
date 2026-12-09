@@ -30,10 +30,19 @@ or GitHub environment review). The post-deploy validation loop lives in
 
 ## Rejecting a manual-validation gate
 
-A `ManualValidation` gate has no approval record on the build. Find and reject it
-through the org-level pipelines approvals API. Reject, do not cancel. The recipe
-lives in your content overlay. A rejected gate turns the overall run and any mirrored
-GitHub check red. Requeue with the deploy parameters set to skip so the new run has no gate.
+A `ManualValidation` gate has no approval record on the build. Reject it, do not
+cancel it. Repo-specific detail lives in your content overlay.
+
+1. List pending gates. Match yours by its instructions text (branch, commit):
+   `az rest --resource 499b84ac-1321-427f-aa17-267ca6975798 --method get --url "https://dev.azure.com/<org>/<project>/_apis/pipelines/approvals?state=pending&api-version=7.1"`
+2. PATCH the same URL without `state=pending`, with this body:
+   `[{"approvalId":"<id>","status":"rejected","comment":"<reason>"}]`
+
+A rejected gate turns the run and any mirrored GitHub check red. To clear it,
+requeue the same commit with every deploy parameter set to skip:
+`az pipelines run --id <pipelineId> --branch <ref> --commit-id <sha> --parameters <deployParam>=skip`
+
+Confirm the detect log reports no changes. That run has no gate.
 
 ## Push freeze
 
@@ -52,8 +61,9 @@ GitHub check red. Requeue with the deploy parameters set to skip so the new run 
 
 ## Paired changes
 
-Merge the verifier before the producer. The API that verifies tokens lands in trunk
-before the client that mints them, so no client ships tokens no deployed API accepts.
+Merge the verifier before the producer: the API that verifies tokens lands in trunk
+first, then the client that mints them. A client deployed first fails with 401
+until the API catches up.
 
 ## Proving jobs after a deploy
 
