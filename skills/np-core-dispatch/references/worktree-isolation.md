@@ -51,3 +51,17 @@ ledger/brief files, never mass-write the shared ones. See [[np-flow-merge-gate]]
 
 Verified 2026-09-28: four agents built the Spinjam ride modeler in one worktree
 simultaneously with no collisions using these rules.
+
+## A mid-session forced isolation can orphan earlier files
+
+An `EnterWorktree` guard can force a long background session into worktree isolation partway through. By then it may already have written uncommitted files in the original, non-worktree checkout. The worktree is a fresh checkout at a new path, so those earlier files never appear there on their own. A session that finishes only from the worktree can silently lose them.
+
+Before finishing such a session, diff the two trees:
+
+```
+diff -rq --exclude=.git --exclude=<gitignored-data-dir> <original-checkout> <worktree>
+```
+
+This finds files present in one tree but not the other, with no `git status` in either. `git status` may be unusable anyway. Git commands that run from or target the original checkout are blocked once a session is worktree-isolated.
+
+Copy any recovered file over as a plain file copy, not `git mv` or `cp --preserve`, then commit it normally from inside the worktree.
