@@ -38,11 +38,18 @@ cancel it. Repo-specific detail lives in your content overlay.
 2. PATCH the same URL without `state=pending`, with this body:
    `[{"approvalId":"<id>","status":"rejected","comment":"<reason>"}]`
 
-A rejected gate turns the run and any mirrored GitHub check red. To clear it,
-requeue the same commit with every deploy parameter set to skip:
-`az pipelines run --id <pipelineId> --branch <ref> --commit-id <sha> --parameters <deployParam>=skip`
+`499b84ac-1321-427f-aa17-267ca6975798` is the Azure DevOps resource ID. It is the
+same in every tenant. A 401 means the `az` login expired. A 404 means a wrong org
+or project.
 
-Confirm the detect log reports no changes. That run has no gate.
+A rejected gate turns the run and any mirrored GitHub check red. To clear it,
+requeue the same commit with each deploy parameter set to its skip value:
+`az pipelines run --id <pipelineId> --branch <ref> --commit-id <sha> --parameters <name>=<skip-value>`
+The pipeline YAML's `parameters:` block lists the names and allowed values.
+
+Read the change-detection job's log in the new run. It must report nothing to
+deploy, so the run has no gate. If it reports changes, cancel the run and fix
+the parameters.
 
 ## Push freeze
 
