@@ -15,6 +15,8 @@ or GitHub environment review). The post-deploy validation loop lives in
 - If an agent times out, errors, or the critic disagrees, the gate stays pending.
   Report it to the user as `waiting on me` with the agent's last output. Never
   approve on a partial verdict.
+- The validator reads the change-detection job log, not the diff. A diff-based
+  guess of what a run will deploy or skip can be wrong.
 - A gate stuck pending: read the run's timeline (`az pipelines runs show` or
   `gh run view`) for the waiting job and its check, then the validator output.
 
@@ -25,6 +27,13 @@ or GitHub environment review). The post-deploy validation loop lives in
 - More than one active run is a flag. Name the extra run id in the gate report
   to the user, and record it in the ledger. Reject it if it planned during the
   apply, since its plan is stale. No alert or webhook fires: the report is the signal.
+
+## Rejecting a manual-validation gate
+
+A `ManualValidation` gate has no approval record on the build. Find and reject it
+through the org-level pipelines approvals API. Reject, do not cancel. Recipe:
+[[np-kb-campminder-ado]]. A rejected gate turns the overall run and any mirrored
+GitHub check red. Requeue with the deploy parameters set to skip so the new run has no gate.
 
 ## Push freeze
 
@@ -40,6 +49,11 @@ or GitHub environment review). The post-deploy validation loop lives in
 - Approve the infra gate before the bundle or app gate.
 - A fix that lands on trunk while a branch is mid-deploy is cherry-picked onto that
   branch. Never deploy trunk over the in-flight branch's environment.
+
+## Paired changes
+
+Merge the verifier before the producer. The API that verifies tokens lands in trunk
+before the client that mints them, so no client ships tokens no deployed API accepts.
 
 ## Proving jobs after a deploy
 
