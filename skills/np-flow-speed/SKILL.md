@@ -88,10 +88,9 @@ Before a PR is ready or merged, run the review and CI checks in
 4. **Deploy** by the repo's own recipe (its `CLAUDE.md` and deploy docs), in
    the repo's order, such as backend before site. A deploy runs when the repo
    or the user authorizes it. Otherwise it is a hard limit: stop and surface.
-5. **Verify live.** Hit the deployed thing: a health route, a real response,
-   the page in a browser, or the new infrastructure's own check. A green
-   deploy command is not verification. Retry over a couple of minutes to ride
-   out propagation, and log each result.
+5. **Verify live.** Exercise the feature path itself, not only a health
+   route. A green deploy is not verification. Retry for a couple of minutes,
+   log each result, and report each env as "deployed" and "live" separately.
    A failed check: diagnose, never retry silently, then fix forward or roll back. Steps: [verify-and-rollback](references/verify-and-rollback.md)
 6. **Capture.** Run [[np-core-capture-learning]] over every
    verified fact from the run: gotchas, numbers, diagnoses, evaluations.

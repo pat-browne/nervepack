@@ -20,6 +20,24 @@ or GitHub environment review). The post-deploy validation loop lives in
 - A gate stuck pending: read the run's timeline (`az pipelines runs show` or
   `gh run view`) for the waiting job and its check, then the validator output.
 
+## Readiness inventory and live check
+
+"Gates passed" does not mean the feature works. A rollout plan opens with a
+readiness inventory, one per environment.
+
+- Cover five layers: code, infra, secrets, app settings and data.
+- The data layer is upstream job health, DB roles, grants, and access or
+  feature flags. Gates rarely cover it.
+- A deferred step lists its known blockers. If nobody checked, write
+  "readiness not checked". Never leave the deferral bare.
+- Report each environment in two parts. "Deployed" means the code reached it.
+  "Live" means the user path works.
+- Before a gate on a feature fed by a pipeline, read that pipeline's last 24
+  hours of runs in the target environment. A job that fails every run blocks
+  the feature even when the deploy is green.
+- Each validator also answers: what still stops the feature path in this
+  environment? Scoping a validator to the diff misses end-state blockers.
+
 ## Queued runs
 
 - Before reporting a gate, list runs for that pipeline and branch
