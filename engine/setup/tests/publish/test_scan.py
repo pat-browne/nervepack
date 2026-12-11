@@ -29,13 +29,13 @@ class TestScan(unittest.TestCase):
         self.assertIn("aws-akia", r.stderr)
 
     def test_planted_email_blocks(self):
-        d = self._tree({"x.md": "contact user@gmail.com\n"})
+        d = self._tree({"x.md": "contact pmb21656@gmail.com\n"})
         r = run_scan(d)
         self.assertEqual(r.returncode, 1)
         self.assertIn("pii-email", r.stderr)
 
     def test_home_path_blocks(self):
-        d = self._tree({"x.sh": 'cd /home/user/Code\n'})
+        d = self._tree({"x.sh": 'cd /home/pbrowne/Code\n'})
         r = run_scan(d)
         self.assertEqual(r.returncode, 1)
 
@@ -50,9 +50,9 @@ class TestScan(unittest.TestCase):
         r = run_scan(d)
         self.assertEqual(r.returncode, 0, f"pat-browne URL must not block:\n{r.stderr}")
 
-    def test_user_net_still_blocks(self):
+    def test_pbrowne_net_still_blocks(self):
         # the personal SITE must still be caught (it should never appear in the engine).
-        d = self._tree({"x.md": "see https://example.com for more\n"})
+        d = self._tree({"x.md": "see https://pbrowne.net for more\n"})
         r = run_scan(d)
         self.assertEqual(r.returncode, 1)
 
@@ -61,15 +61,15 @@ class TestScan(unittest.TestCase):
         # planted fixtures by design; they must be skipped, not flag the guard
         # against itself. A control file with the same pattern still blocks.
         d = self._tree({
-            "publish/np-publish-scan.py": "user@gmail.com /home/user\n",
-            "engine/setup/tests/publish/test_scan.py": "user@gmail.com\n",
-            "engine/setup/tests/publish/test_no_engine_pii.py": "/home/user\n",
+            "publish/np-publish-scan.py": "pmb21656@gmail.com /home/pbrowne\n",
+            "engine/setup/tests/publish/test_scan.py": "pmb21656@gmail.com\n",
+            "engine/setup/tests/publish/test_no_engine_pii.py": "/home/pbrowne\n",
             "publish/scan-allowlist.txt": "x\tghp_ABCDEFGHIJKLMNOPQRSTU\n",
         })
         r = run_scan(d)
         self.assertEqual(r.returncode, 0, f"machinery files must be skipped:\n{r.stderr}")
         # but a non-machinery file with the same pattern still blocks
-        d2 = self._tree({"engine/setup/some-real-hook.sh": "cd /home/user\n"})
+        d2 = self._tree({"engine/setup/some-real-hook.sh": "cd /home/pbrowne\n"})
         self.assertEqual(run_scan(d2).returncode, 1)
 
     def test_lan_ip_blocks(self):
@@ -124,7 +124,7 @@ class TestScan(unittest.TestCase):
         self.assertIn("openai-sk", r.stderr)
 
     def test_pii_is_case_insensitive_and_covers_macos_home(self):
-        for content in ("cd /Users/user/Code", "author user", "path /HOME/user/x"):
+        for content in ("cd /Users/pbrowne/Code", "author PATRICK.BROWNE", "path /HOME/PBROWNE/x"):
             d = self._tree({"x.sh": content + "\n"})
             self.assertEqual(run_scan(d).returncode, 1, f"{content!r} should block")
 
@@ -143,11 +143,11 @@ class TestScan(unittest.TestCase):
         # /home/... path that the home-path rule would otherwise flag. It is git
         # plumbing, never publishable, so the scanner skips a `.git` file like a `.git`
         # dir. Control: the same /home path in a real file still blocks.
-        d = self._tree({".git": "gitdir: /home/user/Code/nervepack/.git/worktrees/x\n",
+        d = self._tree({".git": "gitdir: /home/pbrowne/Code/nervepack/.git/worktrees/x\n",
                         "engine/setup/foo.sh": "#!/usr/bin/env bash\necho ok\n"})
         self.assertEqual(run_scan(d).returncode, 0,
                          f"a .git pointer file must be skipped:\n{run_scan(d).stdout}")
-        d2 = self._tree({"notes.txt": "gitdir: /home/user/Code/nervepack\n"})
+        d2 = self._tree({"notes.txt": "gitdir: /home/pbrowne/Code/nervepack\n"})
         self.assertEqual(run_scan(d2).returncode, 1)
 
 

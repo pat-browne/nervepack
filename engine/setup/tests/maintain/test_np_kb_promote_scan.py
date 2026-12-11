@@ -124,7 +124,7 @@ class PromptContractTest(unittest.TestCase):
         # The queue froze on 2026-10-19. A PR phase keyed on it never runs.
         body = self.prompt
         for gone in ("--auto", "queue.md", "no promotable content",
-                     "push --force", "--force-with-lease", "trunk", "team-kb"):
+                     "push --force", "--force-with-lease", "trunk", "data-base"):
             self.assertNotIn(gone, body)
 
 

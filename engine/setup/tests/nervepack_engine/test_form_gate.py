@@ -40,11 +40,11 @@ class TestFormGatePaths(unittest.TestCase):
         self.assertFalse(form_gate._is_exempt_path("/r/briefs/q3-summary.md"))
 
     def test_voiced_prose_glob_is_exempt(self):
-        globs = os.path.expanduser("~/Code/example-site/**")
+        globs = os.path.expanduser("~/Code/pbrowne-net/**")
         with mock.patch.object(form_gate.np_toggle, "param",
                                side_effect=lambda k, d=None:
                                globs if k == "form_gate.exempt_globs" else d):
-            target = os.path.expanduser("~/Code/example-site/src/post.md")
+            target = os.path.expanduser("~/Code/pbrowne-net/src/post.md")
             self.assertTrue(form_gate._is_exempt_path(target))
 
 
@@ -259,8 +259,8 @@ class TestFormGateGlobSeparator(unittest.TestCase):
 
     def test_windows_drive_letter_survives_the_split(self):
         self.assertEqual(
-            form_gate._split_globs(r"C:\Users\pat\Code\example-site\**"),
-            [r"C:\Users\pat\Code\example-site\**"])
+            form_gate._split_globs(r"C:\Users\pat\Code\pbrowne-net\**"),
+            [r"C:\Users\pat\Code\pbrowne-net\**"])
 
     def test_two_windows_globs_split_on_semicolon(self):
         self.assertEqual(
@@ -295,23 +295,23 @@ class TestFormGateWindowsPaths(unittest.TestCase):
 
     def test_forward_slash_glob_matches_backslash_target(self):
         self.assertTrue(self._under_ntpath(
-            r"C:\Users\pat\Code\example-site\src\post.md",
-            "C:/Users/pat/Code/example-site/**"))
+            r"C:\Users\pat\Code\pbrowne-net\src\post.md",
+            "C:/Users/pat/Code/pbrowne-net/**"))
 
     def test_backslash_glob_matches_backslash_target(self):
         self.assertTrue(self._under_ntpath(
-            r"C:\Users\pat\Code\example-site\src\post.md",
-            r"C:\Users\pat\Code\example-site\**"))
+            r"C:\Users\pat\Code\pbrowne-net\src\post.md",
+            r"C:\Users\pat\Code\pbrowne-net\**"))
 
     def test_unrelated_windows_path_is_not_exempt(self):
         self.assertFalse(self._under_ntpath(
             r"C:\Users\pat\Code\nervepack\README.md",
-            "C:/Users/pat/Code/example-site/**"))
+            "C:/Users/pat/Code/pbrowne-net/**"))
 
     def test_wildcardless_directory_glob_covers_its_children(self):
         self.assertTrue(self._under_ntpath(
-            r"C:\Users\pat\Code\example-site\src\post.md",
-            "C:/Users/pat/Code/example-site"))
+            r"C:\Users\pat\Code\pbrowne-net\src\post.md",
+            "C:/Users/pat/Code/pbrowne-net"))
 
 
 class TestBlockMode(unittest.TestCase):

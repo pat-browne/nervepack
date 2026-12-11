@@ -35,11 +35,11 @@ RULES = {
     "private-key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     # PII rules are case-insensitive so a mixed-case identifier / macOS-home variant
     # can't slip past; the primary Linux home + gmail address are covered exactly.
-    "pii-email":   re.compile(r"user|[A-Za-z0-9._%+-]+@gmail\.com", re.IGNORECASE),
-    "pii-user":    re.compile(r"/home/user|/Users/user|patrick\.browne", re.IGNORECASE),
+    "pii-email":   re.compile(r"pmb21656|[A-Za-z0-9._%+-]+@gmail\.com", re.IGNORECASE),
+    "pii-user":    re.compile(r"/home/pbrowne|/Users/pbrowne|patrick\.browne", re.IGNORECASE),
     # pat-browne is the PUBLIC repo owner (project identity), intentionally NOT flagged —
     # see docs/superpowers/specs/2026-06-10-nervepack-genericization-design.md §5.
-    "pii-handle":  re.compile(r"user\.net", re.IGNORECASE),
+    "pii-handle":  re.compile(r"pbrowne\.net", re.IGNORECASE),
     # RFC1918 private LAN addresses (a real home/office box) are infra residue that
     # must not ship publicly. Matches 10/8, 172.16/12, and 192.168/16 only — never
     # loopback (127.0.0.1), 0.0.0.0, the 172.16–31 boundary neighbors, TEST-NET doc
