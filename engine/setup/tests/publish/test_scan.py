@@ -29,15 +29,10 @@ class TestScan(unittest.TestCase):
         self.assertIn("aws-akia", r.stderr)
 
     def test_planted_email_blocks(self):
-        d = self._tree({"x.md": "contact pmb21656@gmail.com\n"})
+        d = self._tree({"x.md": "contact reader@gmail.com\n"})
         r = run_scan(d)
         self.assertEqual(r.returncode, 1)
         self.assertIn("pii-email", r.stderr)
-
-    def test_home_path_blocks(self):
-        d = self._tree({"x.sh": 'cd /home/pbrowne/Code\n'})
-        r = run_scan(d)
-        self.assertEqual(r.returncode, 1)
 
     def test_allowlisted_placeholder_is_ignored(self):
         d = self._tree({"engine/setup/tests/episodic/test_scrub.sh": "tok ghp_ABCDEFGHIJKLMNOPQRSTU end\n"})
@@ -50,27 +45,32 @@ class TestScan(unittest.TestCase):
         r = run_scan(d)
         self.assertEqual(r.returncode, 0, f"pat-browne URL must not block:\n{r.stderr}")
 
-    def test_pbrowne_net_still_blocks(self):
-        # the personal SITE must still be caught (it should never appear in the engine).
-        d = self._tree({"x.md": "see https://pbrowne.net for more\n"})
-        r = run_scan(d)
-        self.assertEqual(r.returncode, 1)
-
     def test_scanner_machinery_files_are_skipped(self):
         # The scanner's own source + tests + allowlist hold detection patterns /
         # planted fixtures by design; they must be skipped, not flag the guard
         # against itself. A control file with the same pattern still blocks.
         d = self._tree({
-            "publish/np-publish-scan.py": "pmb21656@gmail.com /home/pbrowne\n",
-            "engine/setup/tests/publish/test_scan.py": "pmb21656@gmail.com\n",
-            "engine/setup/tests/publish/test_no_engine_pii.py": "/home/pbrowne\n",
+            "publish/np-publish-scan.py": "reader@gmail.com AKIAABCDEFGHIJKLMNOP\n",
+            "engine/setup/tests/publish/test_scan.py": "reader@gmail.com\n",
+            "engine/setup/tests/publish/test_no_engine_pii.py": "AKIAABCDEFGHIJKLMNOP\n",
             "publish/scan-allowlist.txt": "x\tghp_ABCDEFGHIJKLMNOPQRSTU\n",
         })
         r = run_scan(d)
         self.assertEqual(r.returncode, 0, f"machinery files must be skipped:\n{r.stderr}")
         # but a non-machinery file with the same pattern still blocks
-        d2 = self._tree({"engine/setup/some-real-hook.sh": "cd /home/pbrowne\n"})
+        d2 = self._tree({"engine/setup/some-real-hook.sh": "contact reader@gmail.com\n"})
         self.assertEqual(run_scan(d2).returncode, 1)
+
+    def test_scanner_holds_no_personal_regex(self):
+        # Personal identifiers live only as hashes. A literal regex for one would
+        # put the term itself in this public tree, which is the leak it guards.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("np_publish_scan", SCAN)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertNotIn("pii-user", mod.RULES)
+        self.assertNotIn("pii-handle", mod.RULES)
+        self.assertEqual(mod.RULES["pii-email"].pattern, r"[A-Za-z0-9._%+-]+@gmail\.com")
 
     def test_lan_ip_blocks(self):
         # RFC1918 private addresses are infra residue (a real home/office box) and
@@ -123,10 +123,9 @@ class TestScan(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("openai-sk", r.stderr)
 
-    def test_pii_is_case_insensitive_and_covers_macos_home(self):
-        for content in ("cd /Users/pbrowne/Code", "author PATRICK.BROWNE", "path /HOME/PBROWNE/x"):
-            d = self._tree({"x.sh": content + "\n"})
-            self.assertEqual(run_scan(d).returncode, 1, f"{content!r} should block")
+    def test_email_is_case_insensitive(self):
+        d = self._tree({"x.sh": "author READER@GMAIL.COM\n"})
+        self.assertEqual(run_scan(d).returncode, 1)
 
     def test_missing_target_is_setup_error_not_pass(self):
         # Fail CLOSED: a wrong/absent target must be an error (2), never a clean pass.
@@ -139,15 +138,14 @@ class TestScan(unittest.TestCase):
         self.assertEqual(r.returncode, 2, r.stderr)
 
     def test_git_worktree_pointer_file_is_skipped(self):
-        # In a git worktree the repo `.git` is a FILE (a `gitdir:` pointer) holding a
-        # /home/... path that the home-path rule would otherwise flag. It is git
+        # In a git worktree the repo `.git` is a FILE (a `gitdir:` pointer). It is git
         # plumbing, never publishable, so the scanner skips a `.git` file like a `.git`
-        # dir. Control: the same /home path in a real file still blocks.
-        d = self._tree({".git": "gitdir: /home/pbrowne/Code/nervepack/.git/worktrees/x\n",
+        # dir. Control: the same content in a real file still blocks.
+        d = self._tree({".git": "gitdir: /srv/AKIAABCDEFGHIJKLMNOP/.git/worktrees/x\n",
                         "engine/setup/foo.sh": "#!/usr/bin/env bash\necho ok\n"})
         self.assertEqual(run_scan(d).returncode, 0,
                          f"a .git pointer file must be skipped:\n{run_scan(d).stdout}")
-        d2 = self._tree({"notes.txt": "gitdir: /home/pbrowne/Code/nervepack\n"})
+        d2 = self._tree({"notes.txt": "gitdir: /srv/AKIAABCDEFGHIJKLMNOP\n"})
         self.assertEqual(run_scan(d2).returncode, 1)
 
 
@@ -222,6 +220,20 @@ class TestDeniedTerms(unittest.TestCase):
     def test_term_is_never_echoed(self):
         hits = self._scan({"x.md": "AcmeCorp\n"})
         self.assertFalse(any("cme" in h[3] for h in hits))
+
+    def test_machinery_files_still_face_denied_terms(self):
+        # SKIP_FILES exempts planted fake secrets, not real personal terms.
+        hits = self._scan({"publish/np-publish-scan.py": "re.compile(r'/home/acmecorp')\n",
+                           "engine/setup/tests/publish/test_scan.py": "ACME.CORP\n"})
+        self.assertEqual(sorted({h[0] for h in hits}),
+                         ["engine/setup/tests/publish/test_scan.py", "publish/np-publish-scan.py"])
+
+    def test_engine_tree_has_no_denied_term(self):
+        # The real hash list over the real tree, machinery files included.
+        hashes = self.mod.load_deny_hashes(self.mod.DENY_HASHES)
+        hits = self.mod.scan(REPO, set(), hashes)
+        denied = [h[:2] for h in hits if h[2] == "denied-term"]
+        self.assertEqual(denied, [], denied)
 
     def test_unrelated_words_pass(self):
         self.assertEqual(self._scan({"y.md": "acme tools and corp finance\n"}), [])

@@ -27,7 +27,7 @@ Read the whole skill and decide, with the user:
   what the team shares. Grep for tells:
 
 ```bash
-grep -rniE "pat|browne|~/Code/|pbrowne\.net|wiresandwizards" "$SKILL"
+grep -rniE "pat|browne|~/Code/" "$SKILL"   # the scan in step 4 also checks hashed personal terms
 grep -oE '\[\[[^]]+\]\]' "$SKILL"/SKILL.md "$SKILL"/references/*.md | sort -u
 ```
 

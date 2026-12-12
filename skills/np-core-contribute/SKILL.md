@@ -61,7 +61,7 @@ Classify the learning as one **kind**. The kind is the engine's vocabulary; the
 | Bootstrap step (re-runnable) | — | Engine: `engine/setup/NN-name.sh` |
 | Repo workflow / protocol | — | Engine: `CLAUDE.md` (this is the AI manual) |
 | Roadmap / deferred-work item — for nervepack itself | `roadmap` | Engine: `docs/ROADMAP.md` |
-| Roadmap / deferred-work item — for a pointed-to project (local-llm, pbrowne-net, …) | `roadmap` | that project's `ROADMAP.md` if it has one; else its `np-kb-<project>` pointer skill's **Roadmap** section (look + contribute there) |
+| Roadmap / deferred-work item — for a pointed-to project (local-llm, my-site, …) | `roadmap` | that project's `ROADMAP.md` if it has one; else its `np-kb-<project>` pointer skill's **Roadmap** section (look + contribute there) |
 
 When in doubt, prefer **editing an existing skill** over creating a new one.
 Skills with overlapping descriptions are worse than one slightly bigger skill.

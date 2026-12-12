@@ -257,7 +257,7 @@ If `memory/episodic/`, `memory/lessons/`, `memory/resources/` or `memory/stack-f
 # Author as the repo's configured git identity — never a bot name. `git config` without --global persists in
 # .git/config and mis-authors later interactive commits (CLAUDE.md § Commit conventions).
 # Commit identity: use the runner's existing git config; if unset (headless/cloud),
-# fall back to NP_GIT_AUTHOR_* env, then a neutral bot. (Pat sets NP_GIT_AUTHOR_* in his
+# fall back to NP_GIT_AUTHOR_* env, then a neutral bot. (the owner sets NP_GIT_AUTHOR_* in his
 # cloud routine config to keep his attribution; a fork gets the fork-runner's identity.)
 git config user.email >/dev/null 2>&1 || git config user.email "${NP_GIT_AUTHOR_EMAIL:-nervepack-agent@localhost}"
 git config user.name  >/dev/null 2>&1 || git config user.name  "${NP_GIT_AUTHOR_NAME:-nervepack agent}"

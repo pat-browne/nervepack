@@ -33,13 +33,10 @@ RULES = {
     "slack-token": re.compile(r"xox[baprs]-[0-9A-Za-z-]{10,}|xapp-[0-9A-Za-z-]{10,}"),
     "jwt":         re.compile(r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{6,}"),
     "private-key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
-    # PII rules are case-insensitive so a mixed-case identifier / macOS-home variant
-    # can't slip past; the primary Linux home + gmail address are covered exactly.
-    "pii-email":   re.compile(r"pmb21656|[A-Za-z0-9._%+-]+@gmail\.com", re.IGNORECASE),
-    "pii-user":    re.compile(r"/home/pbrowne|/Users/pbrowne|patrick\.browne", re.IGNORECASE),
-    # pat-browne is the PUBLIC repo owner (project identity), intentionally NOT flagged —
-    # see docs/superpowers/specs/2026-06-10-nervepack-genericization-design.md §5.
-    "pii-handle":  re.compile(r"pbrowne\.net", re.IGNORECASE),
+    # Personal identifiers (handle, username, name, sites) are NOT regexes here.
+    # They live as hashes in deny-term-hashes.txt, so this public file never names
+    # them. The public repo owner handle is project identity and stays allowed.
+    "pii-email":   re.compile(r"[A-Za-z0-9._%+-]+@gmail\.com", re.IGNORECASE),
     # RFC1918 private LAN addresses (a real home/office box) are infra residue that
     # must not ship publicly. Matches 10/8, 172.16/12, and 192.168/16 only — never
     # loopback (127.0.0.1), 0.0.0.0, the 172.16–31 boundary neighbors, TEST-NET doc
@@ -117,14 +114,15 @@ def scan(root, allow, deny=frozenset()):
             # Normalize to forward slashes so SKIP_FILES and the allowlist (both keyed
             # with POSIX relpaths) match on Windows, where relpath uses backslashes.
             rel = os.path.relpath(full, root).replace(os.sep, "/")
-            if rel in SKIP_FILES:
-                continue
+            # Machinery files skip RULES (they plant fake secrets on purpose) but
+            # still face the denied terms. No fixture needs a real personal term.
+            skip_rules = rel in SKIP_FILES
             if _deny_hits(rel, deny) and (rel, "denied-term") not in allow:
                 findings.append((rel, 0, "denied-term", "<hashed term in path>"))
             try:
                 with open(full, encoding="utf-8", errors="replace") as fh:
                     for lineno, line in enumerate(fh, 1):
-                        for rule, rx in RULES.items():
+                        for rule, rx in ({} if skip_rules else RULES).items():
                             for m in rx.findall(line):
                                 txt = m if isinstance(m, str) else m[0]
                                 if (rel, txt) in allow:

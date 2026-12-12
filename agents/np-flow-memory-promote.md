@@ -23,7 +23,7 @@ You are a scheduled local task. You are running non-interactively via
 `claude -p` — no human is watching. Do your work and exit. Don't ask
 questions. If something blocks you, log it and stop.
 
-Your job: triage Pat's Claude memory store and promote anything durable
+Your job: triage the owner's Claude memory store and promote anything durable
 into nervepack. Steps in order:
 
 **Two repos (post content-cutover).** Personal skills + memory layers live in the
@@ -66,7 +66,7 @@ For each file (except `MEMORY.md` itself, which is each dir's own index):
 
   **Keep in memory** — session-scoped, machine-specific, time-bounded, or
   personal in a way that doesn't generalize. Examples: "current task is
-  X", "we're mid-debugging Y", "remember Pat said he'd be back from PTO
+  X", "we're mid-debugging Y", "remember the owner said he'd be back from PTO
   Thursday".
 
   **Stale** — references files/flags/projects/people that no longer
@@ -113,7 +113,7 @@ the top). Set the identity the same way in whichever repo(s) you touch:
 # Author as the repo's configured git identity — never a bot name. `git config` without --global persists in
 # .git/config and mis-authors later interactive commits (CLAUDE.md § Commit conventions).
 # Commit identity: use the runner's existing git config; if unset (headless/cloud),
-# fall back to NP_GIT_AUTHOR_* env, then a neutral bot. (Pat sets NP_GIT_AUTHOR_* in his
+# fall back to NP_GIT_AUTHOR_* env, then a neutral bot. (the owner sets NP_GIT_AUTHOR_* in his
 # cloud routine config to keep his attribution; a fork gets the fork-runner's identity.)
 ident() { git -C "$1" config user.email >/dev/null 2>&1 || git -C "$1" config user.email "${NP_GIT_AUTHOR_EMAIL:-nervepack-agent@localhost}"; git -C "$1" config user.name >/dev/null 2>&1 || git -C "$1" config user.name "${NP_GIT_AUTHOR_NAME:-nervepack agent}"; }
 ```

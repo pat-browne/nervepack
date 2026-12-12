@@ -124,8 +124,13 @@ class PromptContractTest(unittest.TestCase):
         # The queue froze on 2026-10-19. A PR phase keyed on it never runs.
         body = self.prompt
         for gone in ("--auto", "queue.md", "no promotable content",
-                     "push --force", "--force-with-lease", "trunk", "data-base"):
+                     "push --force", "--force-with-lease", "trunk"):
             self.assertNotIn(gone, body)
+        # The old team KB repo name, hashed so this public file does not spell it.
+        import hashlib, re
+        kb = "c0dcd2ad2274d979e10794b609671bf6b794dabda52275c639fc391e6bd4bd9e"
+        tokens = re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", body.lower())
+        self.assertNotIn(kb, {hashlib.sha256(t.encode()).hexdigest() for t in tokens})
 
 
 class WiringTest(unittest.TestCase):
