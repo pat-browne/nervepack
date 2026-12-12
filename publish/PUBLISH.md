@@ -11,7 +11,7 @@ happens only behind an explicit human go-ahead, never from an agent or a cron.
 
 | Piece | Job |
 |---|---|
-| `np-publish-scan.py` | The rules. Greps a directory for secrets and PII (AWS keys, GitHub tokens, private keys, emails, home paths, the personal site, and RFC1918 LAN IPs). |
+| `np-publish-scan.py` | The rules. Greps a directory for secrets and PII (AWS keys, GitHub tokens, private keys, gmail addresses, RFC1918 LAN IPs, and personal or company terms listed as hashes in `deny-term-hashes.txt`). |
 | `scan-allowlist.txt` | Vetted false positives only (fake tokens planted in tests). Never real data. |
 | `np-publish-snapshot.sh` | The gate. Exports one git ref to a history-free tree and runs the scanner over it. Refuses if anything is found. Does not push. |
 | `pii-guard` CI job | The same scanner, run on every push and PR, so residue can never land on the default branch in the first place. |

@@ -18,7 +18,7 @@ in full and took sidebar space from the wiki.
 ## Considered options
 
 1. Fold it the same way as credentials. Good, because both panels behave alike.
-2. Leave it open. Bad, because Pat asked for the fold.
+2. Leave it open. Bad, because the owner asked for the fold.
 
 ## Decision
 

@@ -24,8 +24,8 @@ edit what it cannot type-check, by design.
 
 So the one gate a human flips most often could not be flipped from the panel.
 
-The CLI worked the whole time. Pat hit this while turning the spec and plan
-review stops off for Spinjam work.
+The CLI worked the whole time. the owner hit this while turning the spec and plan
+review stops off for app work.
 
 The three sibling keys in the same family all carry `type: bool`.
 
@@ -45,7 +45,7 @@ The three sibling keys in the same family all carry `type: bool`.
 
 3. **Leave it read-only and flip it by CLI only.**
 
-   Bad, because Pat asked for the dashboard control.
+   Bad, because the owner asked for the dashboard control.
 
    Neutral, because the CLI path already worked.
 

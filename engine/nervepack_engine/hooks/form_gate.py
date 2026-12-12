@@ -178,8 +178,8 @@ def _split_globs(raw):
 
     Both platform separators are accepted, so a config synced between machines
     keeps working. A colon directly after a single letter that opens a fragment
-    is a drive, not a separator: splitting "C:\\Users\\pat" on a bare colon
-    yields "C" and "\\Users\\pat", and neither fragment matches anything. That
+    is a drive, not a separator: splitting "C:\\Users\\dev" on a bare colon
+    yields "C" and "\\Users\\dev", and neither fragment matches anything. That
     fails toward "nothing is exempt", which is the direction that fires the
     gate on voiced prose.
     """

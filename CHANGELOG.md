@@ -23,6 +23,9 @@ It does not track any individual user's personal content overlay.
   and Hugging Face key shapes (spec 0124).
 
 ### Fixed
+- **Personal identifiers out of the public tree.** The publish scanner no longer holds
+  literal regexes for personal terms. They live as hashes in `deny-term-hashes.txt`.
+  Scanner machinery files still face those hashes, and tests plant synthetic terms (spec 0132).
 - **Cron pushes sync with origin first.** `np_git_publish.sync_push()` fetches,
   rebases, unions `*.jsonl`, rebuilds `metrics.js`, then pushes. An unresolvable
   conflict aborts and logs, and never force-pushes. Agentic crons route through it

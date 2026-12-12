@@ -49,7 +49,7 @@ unguarded commit.
 state files (`progress.md`, `task-N-brief.md`) collide — use uniquely-named
 ledger/brief files, never mass-write the shared ones. See [[np-flow-merge-gate]].
 
-Verified 2026-09-28: four agents built the Spinjam ride modeler in one worktree
+Verified 2026-09-28: four agents built a ride modeler in one worktree
 simultaneously with no collisions using these rules.
 
 ## A mid-session forced isolation can orphan earlier files

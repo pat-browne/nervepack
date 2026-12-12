@@ -7,7 +7,7 @@ Host-specific wiring lives in the per-tool file (`CLAUDE.md` for Claude Code); t
 
 ## What this repo is
 
-The versioned engine for a context hub that follows Pat across machines — the
+The versioned engine for a context hub that follows the owner across machines — the
 machinery (hooks, crons, toggles, MCP, onboarding) plus the generic
 cognition/workflow skills; domain knowledge and dev-environment setup live in the
 content overlay it reads. Three audiences:
@@ -611,7 +611,7 @@ including the auto-committing cron agents below.)
 
 ## Personal coding rules
 
-The Karpathy-derived rules that Pat applies everywhere are *not* in this
+The Karpathy-derived rules that the owner applies everywhere are *not* in this
 file — they live in [[np-kb-coding-rules]] so they keep loading via the
 user-skill symlink in every session, not just sessions started here.
 
