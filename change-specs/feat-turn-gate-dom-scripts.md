@@ -2,7 +2,7 @@
 id: 0132
 status: proposed
 date: 2026-12-16
-tier: normal
+tier: high
 blast_radius:
   - engine/nervepack_engine/hooks/turn_gate.py
   - engine/setup/tests/nervepack_engine/test_turn_gate.py
@@ -49,5 +49,9 @@ Parsing the file. A regex over the first 200 KB is enough for a one-time nudge.
 ## Confirmation
 
 `test_dom_building_script_counts_as_ui`, `test_plain_script_is_not_ui`, `test_missing_script_is_not_ui`.
+
+## Rollback
+
+Revert this PR. The gate returns to extension-only matching. Or set `turn_gate.ui` to `off` to stop UI blocks at once.
 
 ## Deviations
