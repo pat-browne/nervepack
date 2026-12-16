@@ -47,8 +47,28 @@ _LADDER = ("Serve it and open it in the browser, or take a screenshot and show i
            "this gate will not ask twice.")
 
 
+# A .ts or .js file is UI when it builds DOM, such as a page script that
+# renders panels with document.* or an h() helper. Plain modules stay silent.
+_SCRIPT_EXT = (".ts", ".js", ".mjs", ".mts")
+_DOM = re.compile(r"\bdocument\.|\.innerHTML\b|\bcreateElement\(|"
+                  r"\bquerySelector(?:All)?\(|(?<![\w.])h\(\s*['\"]\w")
+
+
+def _builds_dom(path):
+    try:
+        with open(path, encoding="utf-8", errors="ignore") as fh:
+            return bool(_DOM.search(fh.read(200_000)))
+    except OSError:
+        return False
+
+
 def _is_ui(path):
-    return path.lower().endswith(_UI_EXT) and not _EXEMPT.search(path)
+    if _EXEMPT.search(path):
+        return False
+    low = path.lower()
+    if low.endswith(_UI_EXT):
+        return True
+    return low.endswith(_SCRIPT_EXT) and not low.endswith(".d.ts") and _builds_dom(path)
 
 
 def _mode(param, default):
