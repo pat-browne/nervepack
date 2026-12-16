@@ -6,7 +6,7 @@ tier: normal
 blast_radius:
   - engine/nervepack_engine/hooks/turn_gate.py
   - engine/setup/tests/nervepack_engine/test_turn_gate.py
-  - change-specs/turn-gate-dom-scripts.md
+  - change-specs/feat-turn-gate-dom-scripts.md
 ---
 
 # 0132: Treat DOM-building scripts as UI in the turn gate
