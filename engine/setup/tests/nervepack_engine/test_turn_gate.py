@@ -63,6 +63,27 @@ class TestTurnGate(unittest.TestCase):
     def test_non_ui_edit_is_silent(self):
         self.assertEqual(self._run(_turn(edits=["/app/server.py"])), "")
 
+    def _script(self, name, body):
+        path = os.path.join(self.tmp, name)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(body)
+        return path
+
+    def test_dom_building_script_counts_as_ui(self):
+        for body in ("const el = document.querySelector('#main')\n",
+                     "main.append(h('div', { class: 'panel' }))\n",
+                     "node.innerHTML = html\n"):
+            path = self._script("page.ts", body)
+            data = json.loads(self._run(_turn(edits=[path])))
+            self.assertEqual(data["decision"], "block", body)
+
+    def test_plain_script_is_not_ui(self):
+        path = self._script("math.ts", "export const add = (a, b) => a + b\n")
+        self.assertEqual(self._run(_turn(edits=[path])), "")
+
+    def test_missing_script_is_not_ui(self):
+        self.assertEqual(self._run(_turn(edits=[os.path.join(self.tmp, "gone.js")])), "")
+
     def test_test_fixture_paths_are_exempt(self):
         for p in ("/app/tests/page.html", "/app/__snapshots__/a.css",
                   "/app/node_modules/x/y.css", "/app/dist/a.min.css"):
