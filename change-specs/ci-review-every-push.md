@@ -23,7 +23,7 @@ Claude PR Review ran on `opened` and `ready_for_review` only. A fix push after t
 
 ## Decision
 
-We will run Claude PR Review on `opened`, `synchronize`, `reopened` and `ready_for_review`. It stays advisory.
+The prompt asks for a review of every head, because `/code-review` stops on a PR it already commented on. We will run Claude PR Review on `opened`, `synchronize`, `reopened` and `ready_for_review`. It stays advisory.
 
 Chosen option: "2", because Pat chose review on every push on 2026-12-21, and the advisory policy here stands.
 
@@ -49,6 +49,6 @@ Making the review a required check. `Tier gate` and conversation resolution alre
 
 ## Rollback
 
-Revert this commit. The trigger list returns to `[opened, ready_for_review]`. No state, secret or ruleset changes, so the revert is complete.
+This PR merges as one squash commit. Revert it, and the trigger list returns to `[opened, ready_for_review]`. No state, secret or ruleset changes, so the revert is complete.
 
 ## Deviations
