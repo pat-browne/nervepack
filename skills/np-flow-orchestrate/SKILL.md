@@ -144,8 +144,8 @@ Columns and capture checks: references/ledger.md
 Form follows [[np-flow-concise-output]].
 
 When a child's work reaches a deploy pipeline, the orchestrator owns its approval
-gates: validator and critic, queued-run checks, the data-layer readiness diff, and the push freeze. Read
-references/deploy-gates.md before approving any gate.
+gates: validator and critic, queued-run checks, the data-layer readiness diff, and the
+push freeze. Read references/deploy-gates.md before approving any gate.
 
 ## What this is not
 
