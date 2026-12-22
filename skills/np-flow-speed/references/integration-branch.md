@@ -13,7 +13,7 @@ One integration branch pays those costs once.
 
 ## Review gate: bundle only reviewed PRs
 
-A bundle never stands in for its parts' reviews. reports#328 folded five closed PRs with no approvals
+A bundle never stands in for its parts' reviews. One past bundle folded five closed PRs with no approvals
 and four branches never opened as PRs. Its diff was too large for the review bot, so its first
 human review found defects no review had seen.
 

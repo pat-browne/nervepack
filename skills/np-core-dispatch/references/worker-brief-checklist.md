@@ -3,7 +3,7 @@
 Add these to every brief for a repo-editing worker.
 
 - **Cite evidence for every claim about another repo.** Name the repo, ref or SHA, and the file
-  you read. A worker reported that `serving_agg.unique_campers_by_season()` did not exist. It was on
+  you read. A worker reported that a helper function did not exist. It was on
   that repo's trunk and live in prod. Treat an uncited cross-repo claim as unverified.
 - **Format only touched files.** Name the files. An unscoped repo-wide formatter
   run once rewrote 337 unrelated files.
