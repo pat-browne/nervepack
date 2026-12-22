@@ -101,17 +101,17 @@ Before a PR is ready or merged, run the review and CI checks in
 
 ## Landing several PRs: one integration branch
 
-Default when a run leaves two or more PRs ready, or CI is the bottleneck:
+Default when two or more reviewed PRs are ready, or CI is the bottleneck:
 
 - Merge them all into `integrate/<date>` off the default branch.
-- Resolve conflicts once, then run one local gate and one infra plan.
-- Cancel the source branches' queued CI runs, then open one PR.
+- Resolve conflicts once, run one local gate and one infra plan.
+- Cancel the sources' queued CI runs, then open one PR.
 - Merge it on green and watch the single apply.
 - Close each source PR with "Landed in #N" and delete its branch.
 - Verify live once for the batch, as in the finish line.
 
 Merge serially only when PRs conflict in meaning or one is too risky to
-bundle. Steps: references/integration-branch.md
+bundle. Review gate and steps: references/integration-branch.md
 
 ## Deferring a hard call
 
