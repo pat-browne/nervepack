@@ -18,12 +18,12 @@ and four branches never opened as PRs. Its diff was too large for the review bot
 human review found defects no review had seen.
 
 - **Every source is a PR with a posted review at its head SHA.** A branch with no PR opens one first.
-  Run the review bot on it, or its Route B, and resolve its threads.
+  Run the review bot on it, or its Route B (see np-kb-pr-review-bot), and resolve its threads.
 - **Keep the bundle readable by the bot.** GitHub's diff API refuses a diff over 20,000 lines or
   300 files. Split anything larger into several bundles.
 - **The bundle body has a source table.** List each source PR with its reviewer, verdict and open
   findings, so an approver knows what their approval covers.
-- **Review the bundle itself too.** Conflict resolutions and cross-part calls exist only there.
+- **Review the bundle itself too.** Conflict resolutions and calls across PRs exist only there.
 
 ## Steps
 
