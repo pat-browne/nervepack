@@ -65,6 +65,8 @@ model that can do its job. The session default is never a worker's model.
 Prove the gate green, land the score first (no fixture's score may fall), and check pushes with `git ls-remote`.
 Detail: references/parallel-run-lessons.md
 
+Blocked is not idle: while one step waits on a gate, review, CI or a person, run every independent step in parallel. Never end a turn waiting when other work can run.
+
 ## The finish line
 
 Opening the PR starts this phase. It ends only when the deploy has landed and

@@ -89,6 +89,12 @@ Handle these yourself:
 Several decisions pending? Ask the most blocking one. Keep the rest in the
 ledger as `waiting on me`.
 
+## Blocked is not idle
+
+When a worker waits on a review, a gate, CI or a person, start every independent task now. Give each one its own session or a subagent. Only the blocked step waits.
+
+Dispatch subagents for checks that do not depend on the blocked step. Never end a turn waiting while other work can run.
+
 ## Cross-session decisions
 
 Children decide things that bind each other. The coordinator carries every such decision across.
