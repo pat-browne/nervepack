@@ -30,6 +30,9 @@ or GitHub environment review). The post-deploy validation loop lives in
 
 ## Rejecting a manual-validation gate
 
+Reject only a gate from your own run. For another person's run or gate, even a
+stale one, ask the user. Never reject or cancel it.
+
 A `ManualValidation` gate has no approval record on the build. Reject it, do not
 cancel it. Repo-specific detail lives in your content overlay.
 
@@ -50,6 +53,31 @@ The pipeline YAML's `parameters:` block lists the names and allowed values.
 Read the change-detection job's log in the new run. It must report nothing to
 deploy, so the run has no gate. If it reports changes, cancel the run and fix
 the parameters.
+
+## Data-layer readiness before a flag flip
+
+Code SHA, infra apply, settings, flags, roles and `/health` can all pass while the
+data layer is wrong. Run these checks at the gate. The validator brief repeats them.
+Repo-specific commands live in your content overlay.
+
+Applies to any flag flip, shadow flip or prod enable of a feature that reads a
+serving or data layer (indexes, functions, views, grants, tables).
+
+1. **Diff the layer across deploy branches.** Compare the target env's deploy branch
+   with the branch the lower env validated, on the serving paths. Example:
+   `git diff origin/<prod-branch> origin/<lower-env-branch> -- <serving-paths>`.
+   Every lower-env-only change is a promotion prerequisite. Block the gate until it lands.
+2. **Lower-env latency is not prod latency.** Compare prod and QA row counts, or read
+   `EXPLAIN` on the prod-scale query. Set an explicit per-command timeout. Never rely
+   on the driver default (30 s for Npgsql).
+3. **Shadow and observe modes need a log line to read.** Confirm the prod log level
+   emits the comparison lines (info) before the flip. At `warn` the overnight
+   result is empty.
+4. **Two-branch deploy maps drift.** Where one branch deploys dev and QA and another
+   deploys prod, run the step 1 diff at each gate and on a schedule.
+
+A readiness check that skips step 1 is not a readiness check. Report each env as
+"deployed" and "live" separately.
 
 ## Push freeze
 
