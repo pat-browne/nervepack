@@ -1,7 +1,7 @@
 name: Claude PR Review
 on:
   pull_request:
-    types: [opened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
 permissions:
   id-token: write
   contents: read
@@ -42,7 +42,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           plugin_marketplaces: "https://github.com/anthropics/claude-code.git"
           plugins: "code-review@claude-code-plugins"
-          prompt: "/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }} Post the result as one gh pr comment on this PR."
+          prompt: "/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }} Review this head even if you commented on an earlier one, and even if it looks trivial. Post exactly one gh pr comment on this PR. Put this alone on its own line: Reviewed head ${{ github.event.pull_request.head.sha }}"
           claude_args: |
             --max-turns 15
             --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"

@@ -105,6 +105,8 @@ The diff reviewer stays advisory permanently. Measured LLM review precision is
 50 to 85 percent, and the largest rejection category is missing project context
 rather than wrongness. It comments. It does not vote.
 
+`Claude PR Review` is advisory too. It runs on every push to a non-draft pull request (`opened`, `synchronize`, `reopened`, `ready_for_review`). It runs on every push because the 2026-12-21 review retro found fix pushes that merged unreviewed.
+
 The auto-merge decision is not a gate at all. It records a judgement and, when
 that judgement is yes, asks GitHub to enable native auto-merge. Failing it would
 mean nothing.
