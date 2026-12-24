@@ -49,12 +49,14 @@ def check(repo, fetch=False):
         _git(repo, "fetch", "--quiet", "origin", "main", timeout=30)
     branch = _git(repo, "rev-parse", "--abbrev-ref", "HEAD") or "?"
     behind = _git(repo, "rev-list", "--count", "HEAD.." + _BASE)
+    ahead = _git(repo, "rev-list", "--count", _BASE + "..HEAD")
     dirty = _git(repo, "status", "--porcelain")
     return {
         "repo": repo,
         "branch": branch,
         "behind": int(behind) if behind and behind.isdigit() else None,  # None = unknown
         "dirty": None if dirty is None else bool(dirty),  # None = unknown
+        "ahead": int(ahead) if ahead and ahead.isdigit() else None,  # None = unknown
     }
 
 
@@ -74,6 +76,10 @@ def problems(info):
         out.append("behind-count unknown (no %s ref or git timed out)" % _BASE)
     elif info["behind"]:
         out.append("%d commit(s) behind %s" % (info["behind"], _BASE))
+    # Only on main: a feature branch is always ahead, so that is not a backlog.
+    if info["branch"] == "main" and info.get("ahead"):
+        out.append("%d unpushed commit(s) ahead of %s; push manually, auto-sync "
+                   "will not push them" % (info["ahead"], _BASE))
     return out
 
 

@@ -51,6 +51,20 @@ class T(unittest.TestCase):
         self.assertEqual((info["branch"], info["behind"], info["dirty"]), ("main", 0, False))
         self.assertEqual(g.warning([info]), "")
 
+    def test_unpushed_commits_on_main_warn(self):
+        commit(self.clone, "local1")
+        commit(self.clone, "local2")
+        info = g.check(self.clone)
+        self.assertEqual(info["ahead"], 2)
+        w = g.warning([info])
+        self.assertIn("2 unpushed commit(s)", w)
+        self.assertIn("push manually", w)
+
+    def test_feature_branch_ahead_not_flagged_as_backlog(self):
+        sh("git", "checkout", "-qb", "contrib/y", cwd=self.clone)
+        commit(self.clone, "feat")
+        self.assertFalse([p for p in g.problems(g.check(self.clone)) if "unpushed" in p])
+
     def test_feature_branch_warns(self):
         sh("git", "checkout", "-qb", "contrib/x", cwd=self.clone)
         w = g.warning([g.check(self.clone)])
